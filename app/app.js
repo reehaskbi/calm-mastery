@@ -307,7 +307,7 @@ function todayHero(k, d, p, day) {
     <section class="home-top">
       <div class="glow"></div>
       <div class="ht-bar"><div class="ht-brand"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l1.6 6.1L19 4.9l-3.2 5.4L22 12l-6.2 1.7 3.2 5.4-5.4-3.2L12 22l-1.6-6.1L5 19.1l3.2-5.4L2 12l6.2-1.7L5 4.9l5.4 3.2z"/></svg>NeuroLens</div>
-        <span class="pchip">🔥 ${streak()} · Day ${day}</span></div>
+        <div class="top-right">${ambBtnHTML()}<span class="pchip">🔥 ${streak()}</span></div></div>
       <div class="days">${strip}</div>
       <div class="orb">${LOTUS}</div>
       <div class="rec">
@@ -610,8 +610,9 @@ function renderLibrary() {
   view.innerHTML = `
     <div class="card">
       <h2>Library</h2>
-      <p class="hint" style="margin:0">The ideas behind every part of the app, in one place.</p>
+      <p class="hint" style="margin:0">Your music, and the ideas behind every part of the app, in one place.</p>
     </div>
+    ${musicLibHTML()}
     <details class="card acc" open><summary>How the system works</summary>
       ${LAYERS.map(l => `<p><b>${esc(l.name)}.</b> ${esc(l.text)}</p>`).join("")}
       <p><b>The daily loop.</b> Morning: breathe, choose one focus, set posture. During the day: capture triggers, wins and observations in seconds. Night: separate fact from story and rate yourself. Weekly: find patterns and plan responses.</p>

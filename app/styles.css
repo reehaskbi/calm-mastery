@@ -669,3 +669,55 @@ body.home main { padding-top: 0; }
 .rec2 b.sm { font-size: 13px; color: var(--muted); }
 .slider { position: relative; height: 4px; border-radius: 2px; margin: 20px 0 10px; background: linear-gradient(90deg, #4a2a18, var(--or) 60%, #ffcf9f); }
 .knob { position: absolute; top: 50%; transform: translate(-50%,-50%); background: var(--or); color: #fff; font-size: 11px; font-weight: 700; padding: 3px 9px; border-radius: 999px; box-shadow: 0 0 0 3px var(--card); }
+
+/* ---------- Ambient soundscape: header control + panel ---------- */
+.top-right { display: flex; align-items: center; gap: 8px; }
+.amb-wrap { display: inline-flex; align-items: center; gap: 4px; }
+.amb-btn, .amb-mute { display: inline-flex; align-items: center; gap: 6px; height: 32px; border-radius: 999px; cursor: pointer;
+  border: 1px solid rgba(255,255,255,.12); background: rgba(255,255,255,.07); color: #e9ddd5; font-size: 12.5px; padding: 0 12px 0 10px; }
+.amb-mute { width: 32px; padding: 0; justify-content: center; }
+.amb-btn svg, .amb-mute svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.amb-btn.on { border-color: rgba(255,138,69,.5); color: var(--or2); }
+.amb-btn.on svg { animation: ambwave 2.4s ease-in-out infinite; transform-origin: center; }
+.amb-btn.dim { opacity: .6; } .amb-btn.dim svg { animation: none; }
+@keyframes ambwave { 0%, 100% { transform: scaleY(.7); } 50% { transform: scaleY(1.1); } }
+#ambPop { position: fixed; inset: 0; z-index: 80; }
+.amb-scrim { position: absolute; inset: 0; background: rgba(0,0,0,.45); }
+.amb-panel { position: absolute; right: max(12px, calc(50% - 320px)); top: calc(54px + env(safe-area-inset-top)); width: min(360px, calc(100% - 24px));
+  max-height: calc(100% - 80px); overflow-y: auto; background: #1a1513; border: 1px solid #2c2420; border-radius: 22px; padding: 14px; color: var(--ink);
+  box-shadow: 0 20px 50px rgba(0,0,0,.5); animation: ambin .18s ease-out; }
+@keyframes ambin { from { opacity: 0; transform: translateY(-6px); } }
+.amb-h { display: flex; justify-content: space-between; align-items: center; margin: 0 4px 8px; }
+.amb-h button { border: 0; background: rgba(255,255,255,.07); color: var(--ink); width: 30px; height: 30px; border-radius: 50%; cursor: pointer; }
+.amb-opt { display: flex; width: 100%; align-items: center; gap: 12px; text-align: left; border: 1px solid transparent; background: none; color: var(--ink);
+  padding: 9px 10px; border-radius: 14px; cursor: pointer; }
+.amb-opt i { font-style: normal; width: 36px; height: 36px; flex: none; border-radius: 50%; display: grid; place-items: center; background: rgba(255,255,255,.07); font-size: 17px; }
+.amb-opt span { flex: 1; } .amb-opt b { display: block; font-size: 14px; font-weight: 600; } .amb-opt small { color: var(--muted); font-size: 12px; }
+.amb-opt em { font-style: normal; color: var(--or); font-weight: 700; }
+.amb-opt.sel { background: rgba(255,138,69,.1); border-color: rgba(255,138,69,.35); }
+.amb-opt.sel i { background: linear-gradient(var(--or2), var(--or)); }
+.amb-vol { display: flex; align-items: center; gap: 10px; margin: 12px 6px 4px; font-size: 13px; color: var(--muted); }
+.amb-vol input { flex: 1; accent-color: var(--or); }
+.amb-vol b { color: var(--ink); font-weight: 600; min-width: 38px; text-align: right; }
+.amb-silence { display: flex; width: 100%; justify-content: center; align-items: center; gap: 8px; margin-top: 10px; border-radius: 999px; padding: 12px;
+  border: 1px solid #3a312c; background: #221b18; color: var(--ink); font-weight: 600; cursor: pointer; }
+.amb-silence.go { background: #fff; color: #1b120d; border-color: #fff; }
+.amb-silence svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.amb-note { color: var(--muted); font-size: 11.5px; margin: 10px 6px 0; }
+
+/* Your own Om recording */
+.amb-own { margin: 2px 6px 8px 58px; font-size: 12.5px; }
+.amb-own p { margin: 0 0 8px; color: #e9ddd5; overflow-wrap: anywhere; }
+.amb-own small { display: block; color: var(--muted); font-size: 11.5px; margin-top: 6px; }
+.amb-own button { border: 1px solid #3a312c; background: #221b18; color: var(--ink); border-radius: 999px; padding: 8px 14px; font-size: 12.5px; cursor: pointer; }
+.amb-own-row { display: flex; gap: 8px; flex-wrap: wrap; }
+
+/* My music */
+.amb-trk { display: block; width: 100%; text-align: left; border: 1px solid transparent; background: rgba(255,255,255,.04); color: var(--ink);
+  border-radius: 10px; padding: 8px 10px; margin-bottom: 6px; font-size: 12.5px; cursor: pointer; overflow-wrap: anywhere; }
+.amb-trk.sel { border-color: rgba(255,138,69,.45); color: var(--or2); }
+.amb-own-row { margin-top: 4px; }
+.btn.sm { min-height: 34px; padding: 4px 14px; font-size: 13px; }
+.list.music li { align-items: center; }
+.list.music li span:first-child { overflow-wrap: anywhere; }
+.list.music li.on span:first-child { color: var(--or2); }
