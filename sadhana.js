@@ -608,7 +608,7 @@ function meditationHTML() {
     return `<div class="player">
       <div class="pl-top">
         <button class="pl-back" data-action="goto" data-tab="today"><svg viewBox="0 0 24 24"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>Now practising</button>
-        <span class="pchip">${med.pausedAt ? "Paused" : "Screen stays on"}</span>
+        ${ambBtnHTML()}
       </div>
       <div class="figure ${med.pausedAt ? "still" : ""}">
         <div class="halo"></div>${LOTUS}
