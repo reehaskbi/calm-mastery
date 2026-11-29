@@ -37,6 +37,7 @@ Then open http://localhost:5173.
   - **EQ profile** (*Emotional Intelligence*): a weekly 1–5 self-rating on Goleman's five areas (in the weekly review or from Insights), shown next to what your own logs say, with the lowest area linked to the module that trains it.
   - **Decision check** (*Thinking, Fast and Slow*): gut answer first, then tap the bias traps that apply (each gives a corrective question), a premortem, the decision and a prediction with your confidence; later you record how it turned out and see your calibration.
   - **Influence shield** (*The Psychology of Persuasion*): before saying yes, name the pressures (each with a defusing question) and decide on the merits; a week later, glad or regret, so you learn which pressures catch you; a one-tap "spot it" log; and honest ways to use the same principles.
+  - **Renewal** (*The 7 Habits*, *Stillness Is the Key*): an evening check-in on the Night screen for body, mind, heart and spirit (Sadhana counts as spirit automatically), one rotating stillness question, a 4-week grid and your least-renewed area.
 
 ## Programme
 

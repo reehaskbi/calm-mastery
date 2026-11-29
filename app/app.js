@@ -20,6 +20,7 @@ function fresh() {
     eqp: { ratings: {} },
     dec: { items: [] },
     infl: { checks: [], spots: [] },
+    renew: { days: {} },
   };
 }
 // Accepts v1 or v2 data and fills in anything missing. Returns null for anything that isn't a backup.
@@ -617,6 +618,7 @@ function renderNight() {
         </label>`).join("")}
     </div>
     ${goodThingsCard(k)}
+    ${renewNightCard(k)}
     <div class="card">
       <label class="field"><span>4 · One insight or lesson</span><small>About yourself or someone else. One line is enough.</small>
         <textarea id="f_insight">${esc(n.insight)}</textarea></label>
@@ -748,6 +750,7 @@ function renderProgress() {
     ${relInsightCard()}
     ${decInsightCard()}
     ${shieldInsightCard()}
+    ${renewInsightCard()}
     <div class="card">
       <h2>Your journey</h2>
       <p class="hint">Day ${n} of about ${PROGRAMME_DAYS} · Month ${month} of 6 · <b>${esc(stage.name)}</b></p>
@@ -985,11 +988,11 @@ function renderReview() {
 
 // ---------- routing ----------
 function render() {
-  const navTab = tab === "talk" ? "capture" : ["review", "habits", "emotions", "prio", "mood", "rel", "eq", "decide", "shield"].includes(tab) ? "progress" : tab;
+  const navTab = tab === "talk" ? "capture" : ["review", "habits", "emotions", "prio", "mood", "rel", "eq", "decide", "shield", "renew"].includes(tab) ? "progress" : tab;
   document.body.classList.toggle("home", tab === "today" && !!state.startDate && dayNumber() >= 1);
   document.querySelectorAll(".tabs button").forEach(b => b.classList.toggle("active", b.dataset.tab === navTab));
   renderHeader();
-  ({ today: renderToday, capture: renderCapture, sadhana: renderSadhana, night: renderNight, library: renderLibrary, progress: renderProgress, review: renderReview, habits: renderHabits, emotions: renderEmotions, talk: renderTalk, prio: renderPrio, mood: renderMood, rel: renderRel, eq: renderEQ, decide: renderDecide, shield: renderShield })[tab]();
+  ({ today: renderToday, capture: renderCapture, sadhana: renderSadhana, night: renderNight, library: renderLibrary, progress: renderProgress, review: renderReview, habits: renderHabits, emotions: renderEmotions, talk: renderTalk, prio: renderPrio, mood: renderMood, rel: renderRel, eq: renderEQ, decide: renderDecide, shield: renderShield, renew: renderRenew })[tab]();
 }
 function go(t) {
   if (t !== "today") breathStop();

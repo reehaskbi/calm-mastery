@@ -815,3 +815,16 @@ b.neg { color: var(--warn); }
 .eq-bars i { display: block; height: 8px; border-radius: 999px; background: #3a312c; overflow: hidden; }
 .eq-bars i b { display: block; height: 100%; border-radius: 999px; background: linear-gradient(90deg, var(--or, #ff7a2f), var(--or2, #f5a524)); }
 .eq-bars li > span:last-child { text-align: right; }
+
+/* ---------- Renewal ---------- */
+.renew-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.renew-dim { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 10px 4px; border-radius: 14px; border: 1px solid var(--line); background: rgba(255,255,255,.04); color: var(--muted); font-size: 13px; cursor: pointer; }
+.renew-dim span { font-size: 22px; filter: grayscale(1); opacity: .6; }
+.renew-dim.on { color: var(--ink); border-color: var(--or, var(--accent)); box-shadow: 0 0 12px rgba(255,122,47,.25); }
+.renew-dim.on span { filter: none; opacity: 1; }
+.renew-grid { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: 9.5px; color: var(--muted); }
+.renew-grid td { text-align: center; padding: 2px 0; }
+.renew-grid td:first-child { width: 22px; font-size: 13px; }
+.renew-grid td.today { color: var(--or2, var(--accent)); font-weight: 700; }
+.renew-grid i { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: #3a312c; }
+.renew-grid i.on { background: var(--or, var(--accent)); }
