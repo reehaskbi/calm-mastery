@@ -889,6 +889,7 @@ function dataCard() {
       <button class="btn" data-action="export">Export backup</button>
       <label class="btn">Import backup<input type="file" id="importFile" accept="application/json,.json" hidden></label>
     </div>
+    ${pwaHTML()}
     ${state.startDate ? `<label class="field" style="margin-top:12px"><span>Programme start date</span>
       <input type="date" id="startDate" value="${state.startDate}" max="${todayKey()}"></label>` : ""}
     <button class="btn" data-action="reset" style="margin-top:8px;color:var(--warn)">Erase all data</button>
@@ -1024,7 +1025,13 @@ view.addEventListener("click", e => {
   const a = el.dataset.action;
   const k = todayKey();
   switch (a) {
-    case "start": state.startDate = k; save(); render(); break;
+    case "start": state.startDate = k; save(); checkStorage(true); render(); break;
+    case "persist": checkStorage(true).then(() => toast(storageSafe ? "Protected. The browser will keep your data." : "The browser declined for now. Installing the app usually allows it.")); break;
+    case "install":
+      if (!installPrompt) return;
+      installPrompt.prompt();
+      installPrompt.userChoice.finally(() => { installPrompt = null; render(); });
+      break;
     case "goto": go(el.dataset.tab); break;
 
     // Today
@@ -1235,5 +1242,31 @@ document.addEventListener("visibilitychange", () => {
 
 if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
   navigator.serviceWorker.register("sw.js").catch(() => {});
+}
+
+// ---------- PWA: install button and protected storage ----------
+// All data lives only on this device, so ask the browser not to clear it under storage pressure.
+// Chrome decides silently; Firefox shows a prompt, so outside the installed app we only ask on a tap.
+let installPrompt = null, storageSafe = null;
+const isStandalone = () => matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
+const canPersist = () => !!(navigator.storage && navigator.storage.persist);
+async function checkStorage(ask) {
+  if (!canPersist()) return;
+  try { storageSafe = await navigator.storage.persisted(); if (!storageSafe && ask) storageSafe = await navigator.storage.persist(); } catch (e) { /* unsupported */ }
+  if (tab === "progress") render();
+}
+checkStorage(isStandalone());
+window.addEventListener("beforeinstallprompt", e => { e.preventDefault(); installPrompt = e; if (tab === "progress") render(); });
+window.addEventListener("appinstalled", () => { installPrompt = null; toast("NeuroLens installed"); checkStorage(true); });
+function pwaHTML() {
+  const ios = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  const storage = !canPersist() ? "" : storageSafe
+    ? `<p class="hint" style="margin:10px 0 0">✓ <b>Protected:</b> the browser won't clear this data on its own.</p>`
+    : `<p class="hint" style="margin:10px 0 6px">Not yet protected: if the device runs low on space, the browser may clear it.</p>
+       <button class="btn" data-action="persist">🔒 Protect my data</button>`;
+  const install = isStandalone() ? "" : installPrompt
+    ? `<button class="btn primary block" data-action="install" style="margin-top:10px">📲 Install NeuroLens</button>`
+    : ios ? `<p class="hint" style="margin:10px 0 0">To install: tap <b>Share</b>, then <b>Add to Home Screen</b>. Installed, it works offline and Safari keeps your data.</p>` : "";
+  return storage + install;
 }
 // The first render() runs at the end of sadhana.js, which loads after this file.
