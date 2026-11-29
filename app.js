@@ -990,7 +990,7 @@ function renderReview() {
 
 // ---------- routing ----------
 function render() {
-  const navTab = tab === "talk" ? "capture" : ["review", "habits", "emotions", "prio", "mood", "rel", "eq", "decide", "shield", "renew", "body"].includes(tab) ? "progress" : tab;
+  const navTab = tab === "talk" || (tab === "prio" && state.active) ? "capture" : ["review", "habits", "emotions", "prio", "mood", "rel", "eq", "decide", "shield", "renew", "body"].includes(tab) ? "progress" : tab;
   document.body.classList.toggle("home", tab === "today" && !!state.startDate && dayNumber() >= 1);
   document.querySelectorAll(".tabs button").forEach(b => b.classList.toggle("active", b.dataset.tab === navTab));
   renderHeader();

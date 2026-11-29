@@ -769,7 +769,7 @@ table.laws td:first-child { text-align: left; color: var(--muted); }
 .emo-fams small b { color: var(--ink); font-weight: 600; }
 .emo-face { font-size: 16px; line-height: 1.5; margin: 10px 0 14px; }
 .emo-opts { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-.emo-opts .btn.ok { background: var(--good); border-color: var(--good); color: #fff; }
+.emo-opts .btn.ok { background: var(--good); border-color: var(--good); color: #0f1a13; font-weight: 600; }
 .emo-opts .btn.bad { border-color: var(--warn); color: var(--warn); }
 .emo-opts .btn[disabled] { cursor: default; }
 
@@ -830,3 +830,5 @@ b.neg { color: var(--warn); }
 .renew-grid i.on { background: var(--or, var(--accent)); }
 .emo-opts.one { grid-template-columns: 1fr; }
 .emo-opts.one .btn { text-align: left; }
+.emo-opts .btn.ok[disabled], .emo-opts .btn.bad[disabled] { opacity: 1; }
+.hab-form .prio-result { margin-bottom: 12px; }
