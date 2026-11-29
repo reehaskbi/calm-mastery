@@ -38,6 +38,7 @@ Then open http://localhost:5173.
   - **Decision check** (*Thinking, Fast and Slow*): gut answer first, then tap the bias traps that apply (each gives a corrective question), a premortem, the decision and a prediction with your confidence; later you record how it turned out and see your calibration.
   - **Influence shield** (*The Psychology of Persuasion*): before saying yes, name the pressures (each with a defusing question) and decide on the merits; a week later, glad or regret, so you learn which pressures catch you; a one-tap "spot it" log; and honest ways to use the same principles.
   - **Renewal** (*The 7 Habits*, *Stillness Is the Key*): an evening check-in on the Night screen for body, mind, heart and spirit (Sadhana counts as spirit automatically), one rotating stillness question, a 4-week grid and your least-renewed area.
+  - **Body language trainer** (*What Every BODY Is Saying*, *The Dictionary of Body Language*): Read the scene (short scenarios to practise baseline, cluster and context, including "can't tell yet"), Spot it (today's cue with a counter), and a daily practice for your own signals.
 
 ## Programme
 

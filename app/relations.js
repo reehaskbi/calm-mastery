@@ -103,7 +103,7 @@ function relPersonCard(p) {
     <div class="chips">${Object.entries(DEPOSITS).map(([key, x]) => `<button class="chip" data-action="r:tx" data-kind="dep" data-type="${key}" data-id="${p.id}">${x.emoji} ${esc(x.label)}</button>`).join("")}</div>
     <p class="law">Log a withdrawal (honesty helps you repair)</p>
     <div class="chips">${Object.entries(WITHDRAWALS).map(([key, x]) => `<button class="chip" data-action="r:tx" data-kind="wd" data-type="${key}" data-id="${p.id}">${x.emoji} ${esc(x.label)}</button>`).join("")}</div>
-    ${lastWd && lastWd.date >= addDays(todayKey(), -2) && !RL().tx.some(t => t.personId === p.id && t.kind === "dep" && t.at > lastWd.at) ? `<div class="prio-result q3"><b>Repair it</b><p>${esc(WITHDRAWALS[lastWd.type].repair)}</p>
+    ${lastWd && lastWd.date >= addDays(todayKey(), -2) && !RL().tx.slice(RL().tx.indexOf(lastWd) + 1).some(t => t.personId === p.id && t.kind === "dep") ? `<div class="prio-result q3"><b>Repair it</b><p>${esc(WITHDRAWALS[lastWd.type].repair)}</p>
       <button class="btn block" data-action="r:say" data-id="${p.id}" style="margin-top:8px">💬 Prepare what to say</button></div>` : ""}
     ${tx.length ? `<ul class="list" style="margin-top:10px">${tx.map(t => { const x = (t.kind === "dep" ? DEPOSITS : WITHDRAWALS)[t.type]; return `<li><span>${x.emoji} ${esc(x.label)}</span><span class="nowrap src">${fmtDate(t.date)} <button class="x" data-action="r:del" data-tx="${t.id}" aria-label="Delete">×</button></span></li>`; }).join("")}</ul>` : ""}
   </div>`;
