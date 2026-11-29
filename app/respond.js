@@ -72,13 +72,16 @@ function talkTips(d) {
 function talkText(d) {
   const lines = [];
   if (d.opener) lines.push(`Before I share my side, can you tell me how you see it?`);
-  const x = (d.x || "").trim().replace(/\.$/, ""), y = (d.y || "").trim().replace(/\.$/, ""), z = (d.z || "").trim().replace(/[.?]$/, ""), w = (d.w || "").trim().replace(/\.$/, "");
+  const clean = v => (v || "").trim().replace(/[\s.!?]+$/, "");
+  const x = clean(d.x), y = clean(d.y), z = clean(d.z), w = clean(d.w);
   if (x || y) lines.push(`${x ? `When ${lc1(x)}` : ""}${x && y ? ", " : ""}${y ? `${x ? "I felt" : "I feel"} ${lc1(y)}` : ""}.`.replace(/^,\s*/, ""));
   if (w) lines.push(`It matters to me because ${lc1(w)}.`);
   if (z) lines.push(`Would you be willing to ${lc1(z)}?`);
   return lines.join(" ").replace(/^when/, "When");
 }
-const lc1 = s => s && s[0] === s[0].toUpperCase() && s[1] !== s[1]?.toUpperCase() && !/^I\b/.test(s) ? s[0].toLowerCase() + s.slice(1) : s;
+// Lower-case the first word only when it's an ordinary word, so names ("Ravi") and "I" keep their capitals.
+const LC_WORDS = new Set(["the", "a", "an", "my", "our", "your", "his", "her", "their", "its", "it", "this", "that", "these", "those", "you", "we", "they", "he", "she", "someone", "somebody", "everyone", "nobody", "there", "after", "before", "during", "let", "please", "send", "tell", "give", "call", "come", "check", "ask", "be", "keep", "make", "take", "share", "talk", "agree", "frustrated", "worried", "hurt", "disappointed", "anxious", "overwhelmed", "confused", "embarrassed", "angry", "sad", "upset", "annoyed", "impatient", "stressed", "rushed", "resentful", "defensive", "jealous", "ignored", "disrespected"]);
+const lc1 = s => { const w = (s.match(/^[A-Za-z']+/) || [""])[0]; return w && LC_WORDS.has(w.toLowerCase()) ? s[0].toLowerCase() + s.slice(1) : s; };
 
 // ---------- Say it well screen ----------
 let tDraft = null;

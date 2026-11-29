@@ -10,7 +10,7 @@
 //  3. Your own signals: a daily presence practice for your own body language.
 // Data lives in state.body, on this device only.
 
-const SCENES = [
+const BODY_SCENES = [
   { s: "In a meeting, a colleague who usually sits relaxed presses her lips together and rubs her neck the moment the budget comes up.",
     o: ["She's lying about the budget", "The budget topic makes her uncomfortable", "She's bored", "She agrees with the plan"], a: 1,
     why: "A change from her baseline, two cues together (lip press + neck touch), tied to one topic: discomfort. It doesn't tell you why, and it isn't a sign of lying." },
@@ -160,7 +160,7 @@ view.addEventListener("click", ev => {
     case "open": bq = null; go("body"); break;
     case "spot": b.spots.push({ date: k, cue: cueToday(k).id }); save(); if (navigator.vibrate) navigator.vibrate(20); toast("Spotted. Baseline, cluster, context?"); render(); break;
     case "self": b.self[k] = !b.self[k]; if (!b.self[k]) delete b.self[k]; save(); render(); break;
-    case "quiz": bq = { qs: shuffled(SCENES).slice(0, 5), i: 0, score: 0, picked: null }; render(); break;
+    case "quiz": bq = { qs: shuffled(BODY_SCENES).slice(0, 5), i: 0, score: 0, picked: null }; render(); break;
     case "pick": if (bq.picked == null) { bq.picked = +el.dataset.i; if (bq.picked === bq.qs[bq.i].a) bq.score++; render(); } break;
     case "next":
       bq.i++; bq.picked = null;
