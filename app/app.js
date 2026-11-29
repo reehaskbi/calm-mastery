@@ -16,6 +16,7 @@ function fresh() {
     talk: { scripts: [] },
     prio: { delays: [], roles: [], weeks: {} },
     mood: { shifts: [], worries: [], rewrites: [], good: {} },
+    rel: { tx: [], drills: {}, listen: [] },
   };
 }
 // Accepts v1 or v2 data and fills in anything missing. Returns null for anything that isn't a backup.
@@ -197,6 +198,7 @@ function renderToday() {
   view.innerHTML = `
     ${todayHero(k, d, p, day)}
     ${habitsHomeCard()}
+    ${relHomeCard()}
     <h3 class="section-h">Your morning practice</h3>
     ${reviewDue() ? `<div class="card accent-card"><span class="tag">Weekly review due</span>
       <p>Five minutes to find your top two triggers this week and plan your calm response to each.</p>
@@ -514,6 +516,7 @@ function peopleHTML() {
         const n = state.observations.filter(o => o.personId === p.id).length;
         return `<li class="clickable" data-action="openPerson" data-id="${p.id}"><span><b>${esc(p.name)}</b>${p.rel ? ` <span class="src">· ${esc(p.rel)}</span>` : ""}</span><span class="src">${n} obs. ›</span></li>`;
       }).join("")}</ul>` : `<p class="hint">No one added yet.</p>`}
+      ${state.people.length ? `<button class="btn block" data-action="r:open" style="margin-top:10px">🤝 Relationship bank</button>` : ""}
     </div>
     <div class="card">
       <h2>Add a person</h2>
@@ -544,6 +547,7 @@ function personHTML() {
         <textarea id="pp_helps">${esc(p.helps)}</textarea></label>
       <button class="btn primary block" data-action="savePerson">Save notes</button>
     </div>
+    ${relPersonCard(p)}
     <div class="card">
       <h2>Patterns</h2>
       <div class="stats" style="grid-template-columns:1fr 1fr">
@@ -737,6 +741,7 @@ function renderProgress() {
     ${talkInsightCard()}
     ${prioInsightCard()}
     ${moodInsightCard()}
+    ${relInsightCard()}
     <div class="card">
       <h2>Your journey</h2>
       <p class="hint">Day ${n} of about ${PROGRAMME_DAYS} · Month ${month} of 6 · <b>${esc(stage.name)}</b></p>
@@ -973,11 +978,11 @@ function renderReview() {
 
 // ---------- routing ----------
 function render() {
-  const navTab = tab === "talk" ? "capture" : ["review", "habits", "emotions", "prio", "mood"].includes(tab) ? "progress" : tab;
+  const navTab = tab === "talk" ? "capture" : ["review", "habits", "emotions", "prio", "mood", "rel"].includes(tab) ? "progress" : tab;
   document.body.classList.toggle("home", tab === "today" && !!state.startDate && dayNumber() >= 1);
   document.querySelectorAll(".tabs button").forEach(b => b.classList.toggle("active", b.dataset.tab === navTab));
   renderHeader();
-  ({ today: renderToday, capture: renderCapture, sadhana: renderSadhana, night: renderNight, library: renderLibrary, progress: renderProgress, review: renderReview, habits: renderHabits, emotions: renderEmotions, talk: renderTalk, prio: renderPrio, mood: renderMood })[tab]();
+  ({ today: renderToday, capture: renderCapture, sadhana: renderSadhana, night: renderNight, library: renderLibrary, progress: renderProgress, review: renderReview, habits: renderHabits, emotions: renderEmotions, talk: renderTalk, prio: renderPrio, mood: renderMood, rel: renderRel })[tab]();
 }
 function go(t) {
   if (t !== "today") breathStop();

@@ -805,3 +805,6 @@ label.check { display: flex; gap: 8px; align-items: center; font-size: 14px; mar
 .lever span { font-size: 22px; }
 .lever small { color: var(--muted); font-size: 11px; }
 @media (max-width: 380px) { .lever-grid { grid-template-columns: repeat(2, 1fr); } }
+
+/* ---------- Relationship bank ---------- */
+b.neg { color: var(--warn); }
