@@ -141,6 +141,15 @@ let tab = "today", captureMode = "trigger", personId = null, nightDate = null;
   // #mala, #pranayama, #meditate and #sadhana are read (and cleared) by sadhana.js
   if (location.hash && !["mala", "pranayama", "meditate", "sadhana"].includes(h)) history.replaceState(null, "", location.pathname);
 }
+// A shortcut tapped while the app is already open only changes the hash, without reloading: handle that too.
+window.addEventListener("hashchange", () => {
+  const h = location.hash.slice(1); if (!h) return;
+  history.replaceState(null, "", location.pathname);
+  if (["mala", "pranayama", "meditate", "sadhana"].includes(h)) { sMode = h === "meditate" ? "meditation" : h === "sadhana" ? "mala" : h; go("sadhana"); }
+  else if (h === "trigger" || h === "observe") { captureMode = h; personId = null; go("capture"); }
+  else if (TABS.includes(h)) go(h);
+  window.scrollTo(0, 0);
+});
 
 // ---------- header ----------
 function renderHeader() {
