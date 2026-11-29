@@ -13,6 +13,8 @@ function fresh() {
     sadhana: { sessions: [], mala: null, settings: {} },
     growth: { identity: null, habits: [], log: {}, scorecard: [] },
     emo: { triggers: [], quiz: [] },
+    talk: { scripts: [] },
+    prio: { delays: [], roles: [], weeks: {} },
   };
 }
 // Accepts v1 or v2 data and fills in anything missing. Returns null for anything that isn't a backup.
@@ -395,6 +397,7 @@ function triggerHTML() {
           : `<button class="btn block" data-action="timebox">Start ${t.timeboxMin}-minute timebox</button>`) : ""}
         <details class="srcs"><summary>Research</summary>${srcList(t.src)}</details>
       </div>
+      ${a.type === "urgency" ? (a.quadrant ? `<div class="card"><span class="tag">${PRIO_Q[a.quadrant].emoji} ${esc(PRIO_Q[a.quadrant].name)}</span><p style="margin:8px 0 0">${esc(PRIO_Q[a.quadrant].advice)}</p></div>` : delaySortCTA()) : ""}
       <div class="card">
         <h2>Hum it down</h2>
         <p class="hint">Five rounds of Bhramari, the humming-bee breath (about a minute). It eases anger and relaxes a tight voice. The timer keeps running.</p>
@@ -409,6 +412,7 @@ function triggerHTML() {
         <label class="field"><span>Unmet expectation (optional)</span><small>"I expected ___ and got ___."</small>
           <input type="text" id="activeExpect" value="${esc(a.expectation)}"></label>
       </div>
+      ${stoplightHTML(a)}
       ${emoReplayHTML(a)}
       <button class="btn calm-btn block" data-action="calm">I'm back to calm</button>
       <p style="text-align:center"><button class="btn" data-action="cancelActive" style="margin-top:10px">Logged by mistake, discard</button></p>`;
@@ -421,6 +425,11 @@ function triggerHTML() {
       <div class="trigger-grid">
         ${Object.entries(TRIGGER_TYPES).map(([key, t]) => `<button class="trigger-btn" data-action="trigger" data-type="${key}"><span class="em">${t.emoji}</span>${esc(t.label)}</button>`).join("")}
       </div>
+    </div>
+    <div class="card">
+      <h2>Before it happens</h2>
+      <p class="hint">Prepare a hard conversation, or sort a delay before you chase it.</p>
+      <div class="row"><button class="btn" data-action="t:open" style="flex:1">💬 Say it well</button><button class="btn" data-action="p:new0" style="flex:1">⏱ Sort a delay</button></div>
     </div>
     <div class="card">
       <h2>Handled something well?</h2>
@@ -723,6 +732,8 @@ function renderProgress() {
     ${insightsTop(tk, cycleTrig)}
     ${habitsInsightCard()}
     ${emotionInsightCard()}
+    ${talkInsightCard()}
+    ${prioInsightCard()}
     <div class="card">
       <h2>Your journey</h2>
       <p class="hint">Day ${n} of about ${PROGRAMME_DAYS} · Month ${month} of 6 · <b>${esc(stage.name)}</b></p>
@@ -950,6 +961,7 @@ function renderReview() {
         <input type="text" id="plan_${t}" data-plan="${t}" value="${esc(state.plans[t])}" placeholder="If I notice ___, then I will ___."></label>`).join("")}
       ${srcList(["gollwitzer1999"])}
     </div>
+    ${rocksReviewCard()}
     <div class="card">
       <label class="field"><span>Next week I will focus on…</span><input type="text" id="r_next"></label>
       <button class="btn primary block" data-action="saveReview">Save review</button>
@@ -958,11 +970,11 @@ function renderReview() {
 
 // ---------- routing ----------
 function render() {
-  const navTab = tab === "review" || tab === "habits" || tab === "emotions" ? "progress" : tab;
+  const navTab = tab === "talk" ? "capture" : ["review", "habits", "emotions", "prio"].includes(tab) ? "progress" : tab;
   document.body.classList.toggle("home", tab === "today" && !!state.startDate && dayNumber() >= 1);
   document.querySelectorAll(".tabs button").forEach(b => b.classList.toggle("active", b.dataset.tab === navTab));
   renderHeader();
-  ({ today: renderToday, capture: renderCapture, sadhana: renderSadhana, night: renderNight, library: renderLibrary, progress: renderProgress, review: renderReview, habits: renderHabits, emotions: renderEmotions })[tab]();
+  ({ today: renderToday, capture: renderCapture, sadhana: renderSadhana, night: renderNight, library: renderLibrary, progress: renderProgress, review: renderReview, habits: renderHabits, emotions: renderEmotions, talk: renderTalk, prio: renderPrio })[tab]();
 }
 function go(t) {
   if (t !== "today") breathStop();
@@ -1022,7 +1034,8 @@ view.addEventListener("click", e => {
     case "calm": {
       const act = state.active, end = Date.now();
       state.triggers.push({ id: act.id, type: act.type, date: keyOf(new Date(act.start)), start: act.start, end,
-        minutes: Math.round((end - act.start) / 6000) / 10, emotions: act.emotions, note: act.note, expectation: act.expectation || "", noticed: act.noticed || null, fit: act.fit || null });
+        minutes: Math.round((end - act.start) / 6000) / 10, emotions: act.emotions, note: act.note, expectation: act.expectation || "", noticed: act.noticed || null, fit: act.fit || null,
+        stop: act.stop || null, quadrant: act.quadrant || null });
       state.active = null; save(); toast("Logged. Well done coming back."); render(); break;
     }
     case "cancelActive":
