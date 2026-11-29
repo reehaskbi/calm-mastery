@@ -304,6 +304,11 @@ const PILLARS = [
         "Write predictions down so you can't rewrite them afterwards.",
         "Check them and keep score; calibration improves only with feedback.",
       ], inApp: "Predictions in the Observe log and your read-accuracy score." },
+      { title: "Influence: The Psychology of Persuasion", author: "Robert B. Cialdini", ideas: [
+        "A few mental shortcuts (return favours, stay consistent, follow the crowd, like, obey authority, want the scarce) run automatically.",
+        "Pressure tactics trigger those shortcuts; naming the shortcut breaks its spell.",
+        "The same principles, used honestly, are how to ask well.",
+      ], inApp: "Influence shield: Before I say yes, Spot it, and Persuade with integrity." },
     ],
   },
   {
