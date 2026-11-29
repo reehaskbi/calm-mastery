@@ -363,7 +363,12 @@ const PILLARS = [
         "Urgent is not the same as important; plan the week around what is important but not urgent.",
         "Seek first to understand, then to be understood: listen to understand, not to reply.",
         "Work in your Circle of Influence; reactive language (\"he makes me…\") gives your choice away.",
-      ], inApp: "First things first, Say it well, and the Worry sort and Reactive → proactive rewrite in Mood & mindset." },
+      ], inApp: "Relationship bank (deposits and withdrawals per person, listening check), First things first, Say it well, and the Worry sort and Reactive → proactive rewrite in Mood & mindset." },
+      { title: "How to Win Friends and Influence People", author: "Dale Carnegie", ideas: [
+        "Genuine interest in others, their name and sincere appreciation win more than trying to impress.",
+        "Criticism makes people defend themselves; you can't win an argument.",
+        "Admit mistakes quickly, ask rather than order, and let people save face.",
+      ], inApp: "Relationship bank: a daily connection drill on Home." },
       { title: "Master Your Emotions", author: "Thibaut Meurisse", ideas: [
         "Feelings follow the story you tell about an event; change the story and the feeling shifts.",
         "Body, breath, words, surroundings, music and sleep are levers you can pull within minutes.",
