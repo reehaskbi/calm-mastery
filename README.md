@@ -36,6 +36,7 @@ Then open http://localhost:5173.
   - **Relationship bank** (*The 7 Habits*, *How to Win Friends*): a daily connection drill on Home, per-person deposits and withdrawals on each person's page (with a repair suggestion after a withdrawal), people sorted by balance, and a four-question listening check after important conversations.
   - **EQ profile** (*Emotional Intelligence*): a weekly 1–5 self-rating on Goleman's five areas (in the weekly review or from Insights), shown next to what your own logs say, with the lowest area linked to the module that trains it.
   - **Decision check** (*Thinking, Fast and Slow*): gut answer first, then tap the bias traps that apply (each gives a corrective question), a premortem, the decision and a prediction with your confidence; later you record how it turned out and see your calibration.
+  - **Influence shield** (*The Psychology of Persuasion*): before saying yes, name the pressures (each with a defusing question) and decide on the merits; a week later, glad or regret, so you learn which pressures catch you; a one-tap "spot it" log; and honest ways to use the same principles.
 
 ## Programme
 
