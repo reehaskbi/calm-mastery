@@ -18,6 +18,7 @@ function fresh() {
     mood: { shifts: [], worries: [], rewrites: [], good: {} },
     rel: { tx: [], drills: {}, listen: [] },
     eqp: { ratings: {} },
+    dec: { items: [] },
   };
 }
 // Accepts v1 or v2 data and fills in anything missing. Returns null for anything that isn't a backup.
@@ -744,6 +745,7 @@ function renderProgress() {
     ${prioInsightCard()}
     ${moodInsightCard()}
     ${relInsightCard()}
+    ${decInsightCard()}
     <div class="card">
       <h2>Your journey</h2>
       <p class="hint">Day ${n} of about ${PROGRAMME_DAYS} · Month ${month} of 6 · <b>${esc(stage.name)}</b></p>
@@ -981,11 +983,11 @@ function renderReview() {
 
 // ---------- routing ----------
 function render() {
-  const navTab = tab === "talk" ? "capture" : ["review", "habits", "emotions", "prio", "mood", "rel", "eq"].includes(tab) ? "progress" : tab;
+  const navTab = tab === "talk" ? "capture" : ["review", "habits", "emotions", "prio", "mood", "rel", "eq", "decide"].includes(tab) ? "progress" : tab;
   document.body.classList.toggle("home", tab === "today" && !!state.startDate && dayNumber() >= 1);
   document.querySelectorAll(".tabs button").forEach(b => b.classList.toggle("active", b.dataset.tab === navTab));
   renderHeader();
-  ({ today: renderToday, capture: renderCapture, sadhana: renderSadhana, night: renderNight, library: renderLibrary, progress: renderProgress, review: renderReview, habits: renderHabits, emotions: renderEmotions, talk: renderTalk, prio: renderPrio, mood: renderMood, rel: renderRel, eq: renderEQ })[tab]();
+  ({ today: renderToday, capture: renderCapture, sadhana: renderSadhana, night: renderNight, library: renderLibrary, progress: renderProgress, review: renderReview, habits: renderHabits, emotions: renderEmotions, talk: renderTalk, prio: renderPrio, mood: renderMood, rel: renderRel, eq: renderEQ, decide: renderDecide })[tab]();
 }
 function go(t) {
   if (t !== "today") breathStop();

@@ -35,6 +35,7 @@ Then open http://localhost:5173.
   - **Mood & mindset** (*Master Your Emotions*, *The 7 Habits*, *Emotional Intelligence*): pull a mood lever with a before/after rating so you learn which work for you, Worry sort (Circle of Concern vs Influence, with next steps), reactive → proactive sentence rewrite, Three good things (also on the Night screen), and quick guides for defensiveness, worry, resentment, jealousy, procrastination and more.
   - **Relationship bank** (*The 7 Habits*, *How to Win Friends*): a daily connection drill on Home, per-person deposits and withdrawals on each person's page (with a repair suggestion after a withdrawal), people sorted by balance, and a four-question listening check after important conversations.
   - **EQ profile** (*Emotional Intelligence*): a weekly 1–5 self-rating on Goleman's five areas (in the weekly review or from Insights), shown next to what your own logs say, with the lowest area linked to the module that trains it.
+  - **Decision check** (*Thinking, Fast and Slow*): gut answer first, then tap the bias traps that apply (each gives a corrective question), a premortem, the decision and a prediction with your confidence; later you record how it turned out and see your calibration.
 
 ## Programme
 

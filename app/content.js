@@ -299,7 +299,7 @@ const PILLARS = [
         "System 1 is fast, automatic and confident; System 2 is slow and checks the evidence.",
         "We build confident stories from whatever little we see, ignoring what we don't see.",
         "Slowing down to ask \"what is the evidence?\" catches most snap misjudgements.",
-      ], inApp: "Night log: first read versus evidence, two alternatives, Why × 3." },
+      ], inApp: "Night log: first read versus evidence, two alternatives, Why × 3. Decision check: gut answer, bias checks, premortem, prediction and calibration." },
       { title: "Superforecasting", author: "Philip Tetlock & Dan Gardner", ideas: [
         "Write predictions down so you can't rewrite them afterwards.",
         "Check them and keep score; calibration improves only with feedback.",
