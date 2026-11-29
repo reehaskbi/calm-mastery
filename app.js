@@ -15,6 +15,7 @@ function fresh() {
     emo: { triggers: [], quiz: [] },
     talk: { scripts: [] },
     prio: { delays: [], roles: [], weeks: {} },
+    mood: { shifts: [], worries: [], rewrites: [], good: {} },
   };
 }
 // Accepts v1 or v2 data and fills in anything missing. Returns null for anything that isn't a backup.
@@ -608,6 +609,7 @@ function renderNight() {
           <div class="score">${[1, 2, 3, 4, 5].map(v => `<button type="button" class="${nightPicks.scores[s.key] === v ? "selected" : ""}" data-action="score" data-key="${s.key}" data-v="${v}">${v}</button>`).join("")}</div>
         </label>`).join("")}
     </div>
+    ${goodThingsCard(k)}
     <div class="card">
       <label class="field"><span>4 · One insight or lesson</span><small>About yourself or someone else. One line is enough.</small>
         <textarea id="f_insight">${esc(n.insight)}</textarea></label>
@@ -734,6 +736,7 @@ function renderProgress() {
     ${emotionInsightCard()}
     ${talkInsightCard()}
     ${prioInsightCard()}
+    ${moodInsightCard()}
     <div class="card">
       <h2>Your journey</h2>
       <p class="hint">Day ${n} of about ${PROGRAMME_DAYS} · Month ${month} of 6 · <b>${esc(stage.name)}</b></p>
@@ -970,11 +973,11 @@ function renderReview() {
 
 // ---------- routing ----------
 function render() {
-  const navTab = tab === "talk" ? "capture" : ["review", "habits", "emotions", "prio"].includes(tab) ? "progress" : tab;
+  const navTab = tab === "talk" ? "capture" : ["review", "habits", "emotions", "prio", "mood"].includes(tab) ? "progress" : tab;
   document.body.classList.toggle("home", tab === "today" && !!state.startDate && dayNumber() >= 1);
   document.querySelectorAll(".tabs button").forEach(b => b.classList.toggle("active", b.dataset.tab === navTab));
   renderHeader();
-  ({ today: renderToday, capture: renderCapture, sadhana: renderSadhana, night: renderNight, library: renderLibrary, progress: renderProgress, review: renderReview, habits: renderHabits, emotions: renderEmotions, talk: renderTalk, prio: renderPrio })[tab]();
+  ({ today: renderToday, capture: renderCapture, sadhana: renderSadhana, night: renderNight, library: renderLibrary, progress: renderProgress, review: renderReview, habits: renderHabits, emotions: renderEmotions, talk: renderTalk, prio: renderPrio, mood: renderMood })[tab]();
 }
 function go(t) {
   if (t !== "today") breathStop();

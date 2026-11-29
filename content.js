@@ -362,7 +362,13 @@ const PILLARS = [
         "Between what happens and how you respond there is a space where you choose.",
         "Urgent is not the same as important; plan the week around what is important but not urgent.",
         "Seek first to understand, then to be understood: listen to understand, not to reply.",
-      ], inApp: "First things first (delay sorter, weekly big rocks by role) and Say it well." },
+        "Work in your Circle of Influence; reactive language (\"he makes me…\") gives your choice away.",
+      ], inApp: "First things first, Say it well, and the Worry sort and Reactive → proactive rewrite in Mood & mindset." },
+      { title: "Master Your Emotions", author: "Thibaut Meurisse", ideas: [
+        "Feelings follow the story you tell about an event; change the story and the feeling shifts.",
+        "Body, breath, words, surroundings, music and sleep are levers you can pull within minutes.",
+        "Positive emotions can be conditioned with small daily practices such as gratitude.",
+      ], inApp: "Mood & mindset: lever + before/after rating, Three good things (also on Night), quick guides." },
       { title: "Atomic Habits", author: "James Clear", ideas: [
         "Make it easy: tiny daily actions beat occasional big efforts.",
         "Never miss twice: one miss is an accident, two is a new habit.",
