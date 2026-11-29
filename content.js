@@ -289,7 +289,11 @@ const PILLARS = [
         "Learn a person's normal first; only a change from that baseline is informative.",
         "Most cues signal comfort or discomfort, not truth or lies.",
         "The feet and legs are less consciously controlled than the face, so they often leak more.",
-      ], inApp: "Cue checklist, Observe log and per-person baselines." },
+      ], inApp: "Cue checklist, Observe log, per-person baselines, and the Body language trainer (scene drill, Spot it, your own signals)." },
+      { title: "The Dictionary of Body Language", author: "Joe Navarro", ideas: [
+        "Read clusters of cues in context, never a single gesture.",
+        "Your own nonverbals shape how others respond to you, and how calm you feel.",
+      ], inApp: "Body language trainer: Read the scene and a daily presence practice." },
     ],
   },
   {

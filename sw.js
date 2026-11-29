@@ -1,6 +1,6 @@
 // Offline support: network first (so updates show up), cache as fallback.
-const CACHE = "neurolens-v20";
-const FILES = ["./", "index.html", "styles.css", "content.js", "app.js", "ambient.js", "habits.js", "emotions.js", "respond.js", "priorities.js", "mood.js", "relations.js", "eq.js", "decide.js", "shield.js", "renew.js", "sadhana.js", "manifest.json", "icon.svg", "art/dawn.svg", "art/dusk.svg", "art/dunes.svg",
+const CACHE = "neurolens-v21";
+const FILES = ["./", "index.html", "styles.css", "content.js", "app.js", "ambient.js", "habits.js", "emotions.js", "respond.js", "priorities.js", "mood.js", "relations.js", "eq.js", "decide.js", "shield.js", "renew.js", "body.js", "sadhana.js", "manifest.json", "icon.svg", "art/dawn.svg", "art/dusk.svg", "art/dunes.svg",
   "icons/icon-192.png", "icons/icon-512.png", "icons/maskable-512.png", "icons/apple-touch-icon.png"];
 
 self.addEventListener("install", e => {

@@ -828,3 +828,5 @@ b.neg { color: var(--warn); }
 .renew-grid td.today { color: var(--or2, var(--accent)); font-weight: 700; }
 .renew-grid i { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: #3a312c; }
 .renew-grid i.on { background: var(--or, var(--accent)); }
+.emo-opts.one { grid-template-columns: 1fr; }
+.emo-opts.one .btn { text-align: left; }
