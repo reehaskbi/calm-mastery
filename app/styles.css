@@ -808,3 +808,10 @@ label.check { display: flex; gap: 8px; align-items: center; font-size: 14px; mar
 
 /* ---------- Relationship bank ---------- */
 b.neg { color: var(--warn); }
+
+/* ---------- EQ profile ---------- */
+.eq-bars { list-style: none; padding: 0; margin: 10px 0 0; }
+.eq-bars li { display: grid; grid-template-columns: 9.5em 1fr 2.6em; gap: 10px; align-items: center; padding: 5px 0; font-size: 13.5px; }
+.eq-bars i { display: block; height: 8px; border-radius: 999px; background: #3a312c; overflow: hidden; }
+.eq-bars i b { display: block; height: 100%; border-radius: 999px; background: linear-gradient(90deg, var(--or, #ff7a2f), var(--or2, #f5a524)); }
+.eq-bars li > span:last-child { text-align: right; }
