@@ -772,3 +772,29 @@ table.laws td:first-child { text-align: left; color: var(--muted); }
 .emo-opts .btn.ok { background: var(--good); border-color: var(--good); color: #fff; }
 .emo-opts .btn.bad { border-color: var(--warn); color: var(--warn); }
 .emo-opts .btn[disabled] { cursor: default; }
+
+/* ---------- Stoplight + Say it well ---------- */
+.sl-step { display: flex; gap: 12px; padding: 10px 0; border-top: 1px solid var(--line); }
+.sl-step:first-of-type { border-top: 0; }
+.sl-step > div { flex: 1; min-width: 0; }
+.sl-step small { display: block; color: var(--muted); font-size: 12.5px; margin-top: 2px; }
+.sl-dot { flex: none; width: 14px; height: 14px; border-radius: 50%; margin-top: 4px; }
+.sl-dot.red { background: #e5534b; box-shadow: 0 0 10px rgba(229,83,75,.5); }
+.sl-dot.amber { background: #f5a524; box-shadow: 0 0 10px rgba(245,165,36,.45); }
+.sl-dot.green { background: var(--good); box-shadow: 0 0 10px rgba(108,196,143,.45); }
+label.check { display: flex; gap: 8px; align-items: center; font-size: 14px; margin: 4px 0 6px; cursor: pointer; }
+.talk-preview { margin-top: 14px; padding: 12px 14px; border-radius: 14px; background: rgba(255,255,255,.05); border: 1px solid var(--line); }
+.talk-preview small { color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: .05em; }
+.talk-preview p { margin: 6px 0 0; font-size: 15.5px; line-height: 1.5; }
+.talk-tips { margin: 10px 0 0; padding-left: 18px; color: var(--or2, var(--warn)); font-size: 13.5px; }
+.talk-tips li { margin: 4px 0; }
+.talk-ok { margin: 10px 0 0; color: var(--good); font-size: 13.5px; }
+
+/* ---------- First things first ---------- */
+.prio-result { margin-top: 14px; padding: 12px 14px; border-radius: 14px; border: 1px solid var(--line); }
+.prio-result p { margin: 6px 0 0; font-size: 14px; }
+.prio-result.q1 { border-color: #e5534b; }
+.prio-result.q2 { border-color: var(--good); }
+.prio-result.q3 { border-color: #f5a524; }
+.rock-in { margin-top: 6px; }
+.hab-tick[disabled] { opacity: .35; cursor: default; }

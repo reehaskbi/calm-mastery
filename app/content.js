@@ -313,7 +313,9 @@ const PILLARS = [
         "Self-awareness comes first: you can't manage a feeling you haven't noticed.",
         "Self-regulation is a skill built by practice, not a personality trait.",
         "Empathy grows from attention to others' signals, which calm makes possible.",
-      ], inApp: "Feeling labels, daily ratings and the Trigger flow." },
+        "Anger builds on anger: cool off away from the trigger, and reframe instead of brooding.",
+        "Impulse control is a sequence you can practise: stop and calm, name it, set a goal, weigh options, then act.",
+      ], inApp: "Feeling labels, daily ratings, the Stoplight on the Trigger screen and Say it well (the XYZ statement)." },
       { title: "Emotions Revealed", author: "Paul Ekman", ideas: [
         "Emotions begin with a fast, automatic appraisal, so the realistic goal is noticing them early, not never feeling them.",
         "Right after an emotion starts there is a refractory period when you only see evidence that confirms it: don't decide inside it.",
@@ -356,6 +358,11 @@ const PILLARS = [
   {
     name: "Habits & consistency", emoji: "🔁",
     books: [
+      { title: "The 7 Habits of Highly Effective People", author: "Stephen R. Covey", ideas: [
+        "Between what happens and how you respond there is a space where you choose.",
+        "Urgent is not the same as important; plan the week around what is important but not urgent.",
+        "Seek first to understand, then to be understood: listen to understand, not to reply.",
+      ], inApp: "First things first (delay sorter, weekly big rocks by role) and Say it well." },
       { title: "Atomic Habits", author: "James Clear", ideas: [
         "Make it easy: tiny daily actions beat occasional big efforts.",
         "Never miss twice: one miss is an accident, two is a new habit.",

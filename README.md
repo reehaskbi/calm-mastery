@@ -26,7 +26,12 @@ Then open http://localhost:5173.
 - **Night**: someone you observed (fact, first read, two alternatives), your emotional moment and how you handled it, optional "Why × 3", five 1–5 ratings, one insight.
 - **Library**: how the system works, the 6-month journey, a body-language cue checklist, the emotional toolkit and key ideas from the reference books.
 - **Progress**: 6-month journey, 41-day grid ("never miss twice"), recovery-time trend against a 10-minute goal, triggers, wins, read accuracy, weekly ratings, weekly reviews, all-cycles summary, calendar reminders, backup export/import.
-- **Weekly review**: summary of the last 7 days against the week before, your top two triggers and an if-then plan for each.
+- **Weekly review**: summary of the last 7 days against the week before, your top two triggers and an if-then plan for each. Also shows this week's big rocks.
+- **Practice labs** (opened from Insights; ideas from the reference books turned into practices, in our own words):
+  - **Habit Lab** (*Atomic Habits*): identity, four-laws habit builder and breaker, votes, never-miss-twice, Habits Scorecard.
+  - **Emotion Lab** (*Emotions Revealed*): "when did I notice?" replay on every trigger, hot-trigger map with weekly re-rating, face-reading drill.
+  - **Stoplight + Say it well** (*Emotional Intelligence*, *The 7 Habits*, *Nonviolent Communication*): six-step impulse plan on the Trigger screen; a script builder (fact, feeling, why, request) with a coach that flags blame words, plus a track record of how prepared conversations went.
+  - **First things first** (*The 7 Habits*, *Type A Behavior*): delay sorter (act now / schedule / let it run / let go) with a follow-up asking whether waiting cost anything, and weekly big rocks by role.
 
 ## Programme
 
