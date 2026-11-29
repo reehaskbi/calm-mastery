@@ -32,6 +32,7 @@ Then open http://localhost:5173.
   - **Emotion Lab** (*Emotions Revealed*): "when did I notice?" replay on every trigger, hot-trigger map with weekly re-rating, face-reading drill.
   - **Stoplight + Say it well** (*Emotional Intelligence*, *The 7 Habits*, *Nonviolent Communication*): six-step impulse plan on the Trigger screen; a script builder (fact, feeling, why, request) with a coach that flags blame words, plus a track record of how prepared conversations went.
   - **First things first** (*The 7 Habits*, *Type A Behavior*): delay sorter (act now / schedule / let it run / let go) with a follow-up asking whether waiting cost anything, and weekly big rocks by role.
+  - **Mood & mindset** (*Master Your Emotions*, *The 7 Habits*, *Emotional Intelligence*): pull a mood lever with a before/after rating so you learn which work for you, Worry sort (Circle of Concern vs Influence, with next steps), reactive → proactive sentence rewrite, Three good things (also on the Night screen), and quick guides for defensiveness, worry, resentment, jealousy, procrastination and more.
 
 ## Programme
 
