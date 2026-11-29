@@ -315,7 +315,7 @@ const PILLARS = [
         "Empathy grows from attention to others' signals, which calm makes possible.",
         "Anger builds on anger: cool off away from the trigger, and reframe instead of brooding.",
         "Impulse control is a sequence you can practise: stop and calm, name it, set a goal, weigh options, then act.",
-      ], inApp: "Feeling labels, daily ratings, the Stoplight on the Trigger screen and Say it well (the XYZ statement)." },
+      ], inApp: "Feeling labels, daily ratings, the Stoplight on the Trigger screen, Say it well (the XYZ statement) and the weekly EQ profile (five areas)." },
       { title: "Emotions Revealed", author: "Paul Ekman", ideas: [
         "Emotions begin with a fast, automatic appraisal, so the realistic goal is noticing them early, not never feeling them.",
         "Right after an emotion starts there is a refractory period when you only see evidence that confirms it: don't decide inside it.",
