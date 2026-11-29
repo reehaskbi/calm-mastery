@@ -314,6 +314,11 @@ const PILLARS = [
         "Self-regulation is a skill built by practice, not a personality trait.",
         "Empathy grows from attention to others' signals, which calm makes possible.",
       ], inApp: "Feeling labels, daily ratings and the Trigger flow." },
+      { title: "Emotions Revealed", author: "Paul Ekman", ideas: [
+        "Emotions begin with a fast, automatic appraisal, so the realistic goal is noticing them early, not never feeling them.",
+        "Right after an emotion starts there is a refractory period when you only see evidence that confirms it: don't decide inside it.",
+        "Personal hot triggers can be weakened by knowing them and preparing a calmer reading in advance.",
+      ], inApp: "Emotion Lab: attentiveness score, hot-trigger map with weekly re-rating, face-reading drill." },
       { title: "The Body Keeps the Score", author: "Bessel van der Kolk", ideas: [
         "Emotions live in the body; calming the body is a direct route to calming the mind.",
         "Noticing body sensations early (jaw, chest, heat) gives you time to choose.",
@@ -355,7 +360,7 @@ const PILLARS = [
         "Make it easy: tiny daily actions beat occasional big efforts.",
         "Never miss twice: one miss is an accident, two is a new habit.",
         "Track it visibly; seeing progress keeps you going.",
-      ], inApp: "The 6-minute daily loop, streak and 41-day grid." },
+      ], inApp: "Habit Lab (identity, four-laws builder, never-miss-twice, scorecard), the daily loop and 41-day grid." },
     ],
   },
 ];

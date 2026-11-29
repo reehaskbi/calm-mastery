@@ -721,3 +721,54 @@ body.home main { padding-top: 0; }
 .list.music li { align-items: center; }
 .list.music li span:first-child { overflow-wrap: anywhere; }
 .list.music li.on span:first-child { color: var(--or2); }
+
+/* ---------- Identity & Habit Lab ---------- */
+.hab-card, .hab-cta { border-radius: 22px; }
+.hab-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
+.hab-head small { display: block; color: var(--muted); font-size: 12px; }
+.hab-head b { font-size: 17px; font-weight: 600; }
+.hab-list { list-style: none; padding: 0; margin: 12px 0 0; }
+.hab-list li { display: flex; gap: 12px; align-items: flex-start; padding: 10px 0; border-top: 1px solid var(--line); }
+.hab-list li:first-child { border-top: 0; }
+.hab-list li span b { display: block; font-weight: 600; font-size: 14.5px; }
+.hab-list li span small { color: var(--muted); font-size: 12.5px; }
+.hab-list li.done span b { color: var(--or2); }
+.hab-tick { flex: none; width: 30px; height: 30px; border-radius: 50%; border: 1.5px solid #5b4d46; background: none; color: #1b120d; font-weight: 700; cursor: pointer; margin-top: 1px; }
+.hab-list li.done .hab-tick { background: linear-gradient(var(--or2), var(--or)); border-color: var(--or); box-shadow: 0 0 14px rgba(255,122,47,.45); }
+em.warn { font-style: normal; color: var(--or2); }
+.hab-rows { list-style: none; padding: 0; margin: 0; }
+.hab-rows li { padding: 12px 0; border-top: 1px solid var(--line); }
+.hab-rows li:first-child { border-top: 0; }
+.hab-rows li.off { opacity: .55; }
+.hab-rows small { display: block; color: var(--muted); font-size: 12.5px; margin-top: 2px; }
+.hab-row-top { display: flex; justify-content: space-between; gap: 10px; align-items: center; }
+.hab-dots { display: inline-flex; gap: 4px; flex: none; }
+.hab-dots i { width: 9px; height: 9px; border-radius: 50%; background: #3a312c; }
+.hab-dots i.on { background: var(--or); }
+.hab-dots i.pre { background: transparent; border: 1px dashed #3a312c; }
+.hab-meta { margin-top: 6px; gap: 10px; }
+.hab-form .law { margin: 14px 0 6px; font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--or2); }
+table.laws td:first-child { text-align: left; color: var(--muted); }
+.score-list li { align-items: center; }
+
+/* ---------- Emotion Lab ---------- */
+.seg.wrap { flex-wrap: wrap; margin-bottom: 0; }
+.seg.wrap button { min-width: 30%; }
+.emo-bar { display: flex; height: 12px; border-radius: 999px; overflow: hidden; background: #3a312c; gap: 2px; }
+.emo-bar i { display: block; min-width: 0; }
+.emo-bar .b, .dot.b { background: var(--good); }
+.emo-bar .d, .dot.d { background: var(--or2, #f5a524); }
+.emo-bar .a, .dot.a { background: #6b5d55; }
+.dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; vertical-align: middle; }
+.ht-rate { margin-top: 8px; }
+.ht-rate .chip { min-width: 34px; padding: 6px 0; text-align: center; }
+.emo-fams { list-style: none; padding: 0; margin: 10px 0 0; }
+.emo-fams li { padding: 10px 0; border-top: 1px solid var(--line); }
+.emo-fams li:first-child { border-top: 0; }
+.emo-fams small { display: block; color: var(--muted); font-size: 12.5px; margin-top: 3px; }
+.emo-fams small b { color: var(--ink); font-weight: 600; }
+.emo-face { font-size: 16px; line-height: 1.5; margin: 10px 0 14px; }
+.emo-opts { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.emo-opts .btn.ok { background: var(--good); border-color: var(--good); color: #fff; }
+.emo-opts .btn.bad { border-color: var(--warn); color: var(--warn); }
+.emo-opts .btn[disabled] { cursor: default; }

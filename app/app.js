@@ -11,6 +11,8 @@ function fresh() {
     observations: [], people: [], wins: [], reviews: {}, plans: {},
     reminders: { morning: "07:30", night: "21:30" },
     sadhana: { sessions: [], mala: null, settings: {} },
+    growth: { identity: null, habits: [], log: {}, scorecard: [] },
+    emo: { triggers: [], quiz: [] },
   };
 }
 // Accepts v1 or v2 data and fills in anything missing. Returns null for anything that isn't a backup.
@@ -191,6 +193,7 @@ function renderToday() {
 
   view.innerHTML = `
     ${todayHero(k, d, p, day)}
+    ${habitsHomeCard()}
     <h3 class="section-h">Your morning practice</h3>
     ${reviewDue() ? `<div class="card accent-card"><span class="tag">Weekly review due</span>
       <p>Five minutes to find your top two triggers this week and plan your calm response to each.</p>
@@ -406,6 +409,7 @@ function triggerHTML() {
         <label class="field"><span>Unmet expectation (optional)</span><small>"I expected ___ and got ___."</small>
           <input type="text" id="activeExpect" value="${esc(a.expectation)}"></label>
       </div>
+      ${emoReplayHTML(a)}
       <button class="btn calm-btn block" data-action="calm">I'm back to calm</button>
       <p style="text-align:center"><button class="btn" data-action="cancelActive" style="margin-top:10px">Logged by mistake, discard</button></p>`;
   }
@@ -717,6 +721,8 @@ function renderProgress() {
 
   view.innerHTML = `
     ${insightsTop(tk, cycleTrig)}
+    ${habitsInsightCard()}
+    ${emotionInsightCard()}
     <div class="card">
       <h2>Your journey</h2>
       <p class="hint">Day ${n} of about ${PROGRAMME_DAYS} · Month ${month} of 6 · <b>${esc(stage.name)}</b></p>
@@ -874,6 +880,7 @@ function weekSummary(end) {
     wins: state.wins.filter(inRange(from, end)).length,
     observations: state.observations.filter(inRange(from, end)).length,
     sadhanaDays: Array.from({ length: 7 }, (_, i) => addDays(from, i)).filter(sadhanaOn).length,
+    habitVotes: habitVotes(from, end), prevHabitVotes: habitVotes(pFrom, pTo),
     scores: scoreAvg(nights), prevScores: scoreAvg(pnights),
     insights: nights.map(x => x.insight).filter(Boolean),
   };
@@ -898,6 +905,7 @@ function summaryHTML(s) {
     <table class="ratings" style="margin-top:10px"><tr>${EQ_SCORES.map(x => `<th>${esc(x.label)}</th>`).join("")}</tr>
       <tr>${EQ_SCORES.map(x => `<td>${s.scores[x.key] == null ? "–" : s.scores[x.key].toFixed(1)}${trend(s.scores[x.key], s.prevScores[x.key], false)}</td>`).join("")}</tr></table>
     ${s.sadhanaDays != null ? `<p class="hint" style="margin:10px 0 0">🪷 Sadhana on <b>${s.sadhanaDays}/7</b> days</p>` : ""}
+    ${s.habitVotes ? `<p class="hint" style="margin:4px 0 0">🗳 <b>${s.habitVotes}</b> habit vote${s.habitVotes === 1 ? "" : "s"} for your identity${trend(s.habitVotes, s.prevHabitVotes, false)}</p>` : ""}
     ${s.emotions.length ? `<p class="hint" style="margin:10px 0 0">Feelings you named most: <b>${esc(s.emotions.join(", "))}</b></p>` : ""}
     ${s.drivers.length ? `<p class="hint" style="margin:4px 0 0">Core drivers: <b>${esc(s.drivers.join(", "))}</b></p>` : ""}
     ${s.insights.length ? `<p class="hint" style="margin:10px 0 4px">Your insights this week:</p><ul class="steps">${s.insights.map(i => `<li>${esc(i)}</li>`).join("")}</ul>` : ""}`;
@@ -950,11 +958,11 @@ function renderReview() {
 
 // ---------- routing ----------
 function render() {
-  const navTab = tab === "review" ? "progress" : tab;
+  const navTab = tab === "review" || tab === "habits" || tab === "emotions" ? "progress" : tab;
   document.body.classList.toggle("home", tab === "today" && !!state.startDate && dayNumber() >= 1);
   document.querySelectorAll(".tabs button").forEach(b => b.classList.toggle("active", b.dataset.tab === navTab));
   renderHeader();
-  ({ today: renderToday, capture: renderCapture, sadhana: renderSadhana, night: renderNight, library: renderLibrary, progress: renderProgress, review: renderReview })[tab]();
+  ({ today: renderToday, capture: renderCapture, sadhana: renderSadhana, night: renderNight, library: renderLibrary, progress: renderProgress, review: renderReview, habits: renderHabits, emotions: renderEmotions })[tab]();
 }
 function go(t) {
   if (t !== "today") breathStop();
@@ -1014,7 +1022,7 @@ view.addEventListener("click", e => {
     case "calm": {
       const act = state.active, end = Date.now();
       state.triggers.push({ id: act.id, type: act.type, date: keyOf(new Date(act.start)), start: act.start, end,
-        minutes: Math.round((end - act.start) / 6000) / 10, emotions: act.emotions, note: act.note, expectation: act.expectation || "" });
+        minutes: Math.round((end - act.start) / 6000) / 10, emotions: act.emotions, note: act.note, expectation: act.expectation || "", noticed: act.noticed || null, fit: act.fit || null });
       state.active = null; save(); toast("Logged. Well done coming back."); render(); break;
     }
     case "cancelActive":
