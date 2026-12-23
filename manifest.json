@@ -2,7 +2,7 @@
   "id": "./",
   "name": "NeuroLens",
   "short_name": "NeuroLens",
-  "description": "Personal system for emotional balance, clear thinking and reading people, with japa, pranayama and meditation, in 41-day cycles.",
+  "description": "A calm daily routine and a 30-second reset, with pranayama, meditation and japa. Progress tracks itself.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
@@ -42,9 +42,9 @@
   ],
   "shortcuts": [
     {
-      "name": "Log a trigger",
-      "short_name": "Trigger",
-      "url": "./#trigger",
+      "name": "30-second reset",
+      "short_name": "Reset",
+      "url": "./#/reset",
       "icons": [
         {
           "src": "icons/icon-192.png",
@@ -55,7 +55,7 @@
     {
       "name": "Japa mala counter",
       "short_name": "Mala",
-      "url": "./#mala",
+      "url": "./#/sadhana/mala",
       "icons": [
         {
           "src": "icons/icon-192.png",
@@ -66,7 +66,7 @@
     {
       "name": "Meditation timer",
       "short_name": "Meditate",
-      "url": "./#meditate",
+      "url": "./#/sadhana/meditate",
       "icons": [
         {
           "src": "icons/icon-192.png",
@@ -77,7 +77,7 @@
     {
       "name": "Observe someone",
       "short_name": "Observe",
-      "url": "./#observe",
+      "url": "./#/toolkit/observe",
       "icons": [
         {
           "src": "icons/icon-192.png",
@@ -86,9 +86,9 @@
       ]
     },
     {
-      "name": "Night log",
+      "name": "Night wind-down",
       "short_name": "Night",
-      "url": "./#night",
+      "url": "./#/today",
       "icons": [
         {
           "src": "icons/icon-192.png",

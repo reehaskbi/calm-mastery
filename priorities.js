@@ -93,8 +93,8 @@ let pDraft = null, pWeek = null;
 function renderPrio() {
   const p = PR(), k = todayKey(), wk = pWeek || weekOf(k), rocks = weekRocks(wk);
   const due = p.delays.filter(d => delayDue(d, k)), recent = p.delays.filter(d => d.outcome).slice(-5).reverse(), s = delayStats();
-  const back = state.active ? `<button class="btn" data-action="goto" data-tab="capture" style="margin-bottom:12px">‹ Back to the trigger</button>`
-    : `<button class="btn" data-action="goto" data-tab="progress" style="margin-bottom:12px">‹ Insights</button>`;
+  const back = state.active ? `<button class="btn" data-action="goto" data-tab="capture" data-m="trigger" style="margin-bottom:12px">‹ Back to reset</button>`
+    : `<button class="btn back" data-action="goto" data-tab="toolkit">‹ Insights</button>`;
   view.innerHTML = `${back}
     ${pDraft ? sorterHTML() : `
     <div class="card">
@@ -168,7 +168,7 @@ view.addEventListener("click", ev => {
         check: c ? addDays(k, c[2]) : null, triggerId: pDraft.fromTrigger || null, outcome: q === "q4" ? "fine" : null });
       if (state.active && state.active.id === pDraft.fromTrigger) state.active.quadrant = q;
       pDraft = null; save(); toast(q === "q1" ? "Act calmly. One clear question." : q === "q4" ? "Let go. Logged." : "Saved. You'll be asked later whether waiting cost anything.");
-      if (state.active) go("capture"); else render(); break;
+      if (state.active) { captureMode = "trigger"; go("capture"); } else render(); break;
     }
     case "out": { const d = p.delays.find(x => x.id === el.dataset.id); if (d) { d.outcome = el.dataset.v; save(); toast(d.outcome === "fine" ? "Another one that didn't need chasing." : "Good to know. Next time, raise it earlier and calmly."); render(); } break; }
     case "del": p.delays = p.delays.filter(x => x.id !== el.dataset.id); save(); render(); break;

@@ -8,7 +8,7 @@
 //    by daily practice such as gratitude; practical guides for common negative emotions.
 //  · Goleman, Emotional Intelligence: hope and optimism: read setbacks as temporary, specific and changeable.
 // Four tools: Shift my state (lever + before/after rating, so you learn which levers work for you), Worry
-// sort, Reactive → proactive rewrite, and Three good things (also on the Night screen).
+// sort, Reactive → proactive rewrite, and Three good things (also in the Night wind-down).
 // Data lives in state.mood, on this device only.
 
 const LEVERS = {
@@ -110,7 +110,7 @@ function renderMood() {
   const conc = m.worries.filter(w => w.date >= addDays(k, -29)), inf = conc.filter(w => w.circle !== "concern").length;
   const rw = proactive(mRewrite);
   view.innerHTML = `
-    <button class="btn" data-action="goto" data-tab="progress" style="margin-bottom:12px">‹ Insights</button>
+    <button class="btn back" data-action="goto" data-tab="toolkit">‹ Insights</button>
 
     <div class="card">
       <h2>Shift my state</h2>
@@ -133,7 +133,7 @@ function renderMood() {
     <div class="card">
       <h2>Reactive → proactive</h2>
       <p class="hint">“He makes me angry” gives him the controls. Type a sentence you've caught yourself saying; the app suggests a version that keeps the choice with you.</p>
-      <input type="text" id="m_rw" value="${esc(mRewrite)}" placeholder="I have to finish this, he makes me so angry">
+      <input type="text" id="m_rw" value="${esc(mRewrite)}" placeholder="He makes me so angry">
       <div id="m_rw_out">${rewriteOutHTML(rw)}</div>
       ${m.rewrites.length ? `<p class="src" style="margin-top:8px">${m.rewrites.length} sentence${m.rewrites.length === 1 ? "" : "s"} rewritten so far. Today's practice: catch one more.</p>` : ""}
     </div>
@@ -161,12 +161,12 @@ function shiftHTML() {
 }
 function worryHTML() {
   const w = mWorry;
-  return `<label class="field"><span>What's on your mind?</span><input type="text" id="m_wtext" value="${esc(w.text || "")}" placeholder="Whether the project will be approved"></label>
+  return `<label class="field"><span>What's on your mind?</span><input type="text" id="m_wtext" value="${esc(w.text || "")}" placeholder="Will the project be approved?"></label>
     <p class="hint" style="margin:0 0 6px">Can you do anything about it?</p>
     <div class="seg wrap">${[["influence", "Yes"], ["partly", "Partly"], ["concern", "No"]].map(([v, l]) => `<button class="${w.circle === v ? "active" : ""}" data-action="m:circle" data-v="${v}">${l}</button>`).join("")}</div>
     ${w.circle === "concern" ? `<div class="prio-result q2"><b>Circle of Concern</b><p>You care, and that's fine, but you can't change it. Say to yourself: “I've noticed this, and I'm putting it down.” Then pick one thing today that <i>is</i> yours to act on.</p></div>`
       : w.circle ? `<label class="field" style="margin-top:12px"><span>${w.circle === "partly" ? "Which part is yours? The smallest next step on it:" : "The smallest next step:"}</span>
-        <input type="text" id="m_wstep" value="${esc(w.step || "")}" placeholder="Email Priya to ask what the committee needs"></label>
+        <input type="text" id="m_wstep" value="${esc(w.step || "")}" placeholder="Ask what the committee needs"></label>
         <label class="field"><span>When?</span><input type="text" id="m_wwhen" value="${esc(w.when || "")}" placeholder="Tomorrow, 10 am"></label>` : ""}
     <div class="row" style="margin-top:12px">${w.circle ? `<button class="btn primary" data-action="m:wsave" style="flex:1">${w.circle === "concern" ? "Put it down" : "Save step"}</button>` : ""}<button class="btn" data-action="m:wcancel">Cancel</button></div>`;
 }

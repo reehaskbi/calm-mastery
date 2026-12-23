@@ -21,7 +21,11 @@ function sd() {
 }
 const SET = () => sd().settings;
 const sessionsOn = k => sd().sessions.filter(x => x.date === k);
-function sadhanaOn(k) { return !!(state.sadhana && Array.isArray(state.sadhana.sessions) && state.sadhana.sessions.some(x => x.date === k)); }
+// A finished mala counts straight away, even before the count is logged.
+function sadhanaOn(k) {
+  const s = state.sadhana; if (!s) return false;
+  return (Array.isArray(s.sessions) && s.sessions.some(x => x.date === k)) || !!(s.mala && s.mala.date === k && s.mala.malas > 0);
+}
 const KIND = { japa: { emoji: "📿", label: "Japa" }, pranayama: { emoji: "🌬", label: "Pranayama" }, meditation: { emoji: "🪷", label: "Meditation" } };
 const isIOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
 
@@ -224,13 +228,6 @@ let beforeScore = null;   // optional "how settled now" rating before a session
 let calib = null;         // id of the session waiting for its after-rating
 let pace = null;          // running pranayama pacer
 let med = null;           // running meditation
-{
-  const h = location.hash.slice(1); // shortcut links: #mala, #pranayama, #meditate
-  if (["mala", "pranayama", "meditate", "sadhana"].includes(h)) {
-    tab = "sadhana"; sMode = h === "meditate" ? "meditation" : h === "sadhana" ? "mala" : h;
-    history.replaceState(null, "", location.pathname);
-  }
-}
 function sadhanaBusy() { return !!(malaFocus || (pace && pace.timer) || med); }
 // Leaving the tab stops the breath pacer and closes full screen; a meditation keeps running (banner).
 function sadhanaLeave() {
@@ -436,7 +433,7 @@ function malaHTML() {
       <button class="btn primary block big" data-action="s:focus">${m.total ? "Continue counting" : "Start counting"}</button>
       ${m.total ? `<div class="row center" style="margin-top:8px">
         <button class="btn" data-action="s:malaLog">Finish &amp; log</button>
-        <button class="linkbtn" data-action="s:undo">−1</button>
+        <button class="linkbtn" data-action="s:undo" aria-label="Undo one bead">−1</button>
         <button class="linkbtn" data-action="s:malaReset" style="color:var(--warn)">Reset</button>
       </div>` : ""}
     </div>
@@ -500,23 +497,21 @@ function phasesFor(t, r, gentle) {
 function roundSec(t = pTech()) { return phasesFor(t, pRatio(t), SET().gentle).reduce((a, p) => a + p.ms, 0) / 1000; }
 
 function pranayamaHTML() {
-  const s = SET(), t = pTech(), T = PRANAYAMA[t], r = pRatio(t), n = pRounds(t), running = pace && pace.timer;
+  const s = SET(), t = pTech(), T = PRANAYAMA[t], r = pRatio(t), running = pace && pace.timer, n = running ? pace.rounds : pRounds(t);
   const total = Math.round(roundSec(t) * n);
   const holds = (r.h || r.h2) && !s.gentle;
   return `
     <div class="card pacer-card simple">
-      <div class="chips center">${Object.entries(PRANAYAMA).map(([id, x]) => `<button class="chip ${t === id ? "selected" : ""}" data-action="s:tech" data-t="${id}" ${running ? "disabled" : ""}>${esc(x.name.split(" (")[0])}</button>`).join("")}</div>
-      <p class="hint center" style="margin:8px 0 0">${esc(T.why)}</p>
+      ${running ? `<h2>${esc(T.name)}</h2>` : `<div class="chips center">${Object.entries(PRANAYAMA).map(([id, x]) => `<button class="chip ${t === id ? "selected" : ""}" data-action="s:tech" data-t="${id}">${esc(x.name.split(" (")[0])}</button>`).join("")}</div>
+      <p class="hint center" style="margin:8px 0 0">${esc(T.why)}</p>`}
       <p class="hint center" style="margin:4px 0 0"><b>${esc(r.label)}</b> · ${n} rounds · about ${total >= 90 ? Math.round(total / 60) + " min" : total + " s"}${s.gentle && (r.h || r.h2) ? " · no holds" : ""}</p>
-      ${t === "nadi" ? `<div class="nostrils" id="nostrils"><div class="nos" data-side="L"><b>L</b><small id="nosL">left</small></div><div class="nos" data-side="R"><b>R</b><small id="nosR">right</small></div></div>` : ""}
+      ${running ? `${t === "nadi" ? `<div class="nostrils" id="nostrils"><div class="nos" data-side="L"><b>L</b><small id="nosL">left</small></div><div class="nos" data-side="R"><b>R</b><small id="nosR">right</small></div></div>` : ""}
       <div class="breath">
-        <div class="pwrap"><div class="circle" id="pCircle"></div><div class="plabel" id="pLabel">${running ? "" : "Ready"}</div></div>
+        <div class="pwrap"><div class="circle" id="pCircle"></div><div class="plabel" id="pLabel" aria-live="polite"></div></div>
         <div class="p-secs" id="pSecs">&nbsp;</div>
         <div class="count" id="pCount">&nbsp;</div>
       </div>
-      <div class="row center" style="margin-top:10px">
-        ${running ? `<button class="btn" data-action="s:pStop">Stop</button>` : `<button class="btn primary big" data-action="s:pStart">Start</button>`}
-      </div>
+      <button class="btn block" data-action="s:pStop">Stop</button>` : `<button class="btn primary block big" data-action="s:pStart" style="margin-top:16px">Start</button>`}
       <p class="caution small center">Never force the breath. Stop if dizzy. ${holds ? "Heart, blood pressure or pregnancy: use Gentle mode." : ""}</p>
     </div>
     ${running ? "" : fold("pSet", "⚙ Settings", `
@@ -532,10 +527,13 @@ function pranayamaHTML() {
       <p class="caution">${esc(SADHANA_CAUTION)}</p>
       ${srcList(T.src)}`)}`;
 }
-function pStart() {
+// Rounds that make the morning anchor last about five minutes with the chosen technique and ratio.
+const anchorRounds = () => Math.max(pRounds(), Math.ceil(300 / roundSec()));
+const anchorMin = kind => kind === "pranayama" ? Math.round((anchorRounds() * roundSec()) / 60) : SET().medMin;
+function pStart(rounds) {
   const t = pTech();
   Snd.unlock(); wakeOn();
-  pace = { t, seq: phasesFor(t, pRatio(t), SET().gentle), rounds: pRounds(t), round: 0, step: 0, timer: 1, started: Date.now(), before: beforeScore };
+  pace = { t, seq: phasesFor(t, pRatio(t), SET().gentle), rounds: rounds || pRounds(t), round: 0, step: 0, timer: 1, started: Date.now(), before: beforeScore };
   render(); pRun();
 }
 function pRun() {
@@ -594,7 +592,6 @@ function pFinish() {
   const ses = { id: uid(), date: todayKey(), at: Date.now(), kind: "pranayama", tech: p.t, label: T.name, ratio: r.label + (SET().gentle && (r.h || r.h2) ? " (gentle)" : ""),
     rounds: p.rounds, minutes: Math.max(1, Math.round((Date.now() - p.started) / 60000)), before: p.before, after: null };
   sd().sessions.push(ses);
-  dayData(todayKey()).morning.breath = true; // a breathing practice also completes the morning breath step
   calib = ses.id; beforeScore = null; save();
   toast(`${T.name}: ${p.rounds} rounds done`);
   if (tab === "sadhana") { render(); window.scrollTo(0, 0); }
@@ -640,7 +637,7 @@ function meditationHTML() {
     </div>
     ${fold("medSet", "⚙ Settings", `
       <label class="field"><span>Intention (sankalpa, optional)</span>
-        <input type="text" id="sSankalpa" value="${esc(sd().lastSankalpa || "")}" placeholder="I will keep my mind balanced today.">
+        <input type="text" id="sSankalpa" value="${esc(sd().lastSankalpa || "")}" placeholder="I will stay balanced today.">
         <div class="chips" style="margin-top:8px">${SANKALPAS.map((x, i) => `<button class="chip" data-action="s:sankalpa" data-i="${i}">${esc(x)}</button>`).join("")}</div></label>
       <label class="field"><span>Style</span>
         <div class="chips">${Object.entries(MEDITATION_STYLES).map(([id, x]) => `<button class="chip ${s.medStyle === id ? "selected" : ""}" data-action="s:set" data-k="medStyle" data-v="${id}" data-str="1">${esc(x.name)}</button>`).join("")}</div>
@@ -719,7 +716,8 @@ function sadhanaEffect(keys) {
   const stats = ks => {
     const tr = state.triggers.filter(t => ks.includes(t.date));
     const nights = ks.map(k => state.days[k] && state.days[k].night).filter(Boolean);
-    const calm = avg(nights.map(n => n.scores ? avg(["urgency", "voice", "recovery"].map(x => n.scores[x]).filter(Boolean)) : null).filter(v => v != null));
+    // Share of evenings checked in as calm. (Older logs: an average rating of 4 or more.)
+    const calm = avg(nights.map(n => n.mood ? (n.mood === "calm" ? 100 : 0) : n.scores ? (v => v == null ? null : v >= 4 ? 100 : 0)(avg(["urgency", "voice", "recovery"].map(x => n.scores[x]).filter(Boolean))) : null).filter(v => v != null));
     return { n: ks.length, perDay: ks.length ? tr.length / ks.length : null, recovery: avg(tr.map(t => t.minutes)), calm };
   };
   return { yes: stats(grp(true)), no: stats(grp(false)) };
@@ -731,11 +729,11 @@ function effectHTML(keys) {
   }
   const f = (v, d = 1) => v == null ? "–" : v.toFixed(d);
   return `<div class="table-wrap"><table class="ratings">
-      <tr><th></th><th>Triggers / day</th><th>Recovery</th><th>Calm score</th></tr>
-      <tr><td>🪷 Practice days (${e.yes.n})</td><td>${f(e.yes.perDay)}${trend(e.yes.perDay, e.no.perDay, true)}</td><td>${fmtMin(e.yes.recovery)}${trend(e.yes.recovery, e.no.recovery, true)}</td><td>${f(e.yes.calm)}${trend(e.yes.calm, e.no.calm, false)}</td></tr>
-      <tr><td>Other days (${e.no.n})</td><td>${f(e.no.perDay)}</td><td>${fmtMin(e.no.recovery)}</td><td>${f(e.no.calm)}</td></tr>
+      <tr><th></th><th>Triggers / day</th><th>Recovery</th><th>Calm evenings</th></tr>
+      <tr><td>🪷 Practice days (${e.yes.n})</td><td>${f(e.yes.perDay)}${trend(e.yes.perDay, e.no.perDay, true)}</td><td>${fmtMin(e.yes.recovery)}${trend(e.yes.recovery, e.no.recovery, true)}</td><td>${e.yes.calm == null ? "–" : Math.round(e.yes.calm) + "%"}${trend(e.yes.calm, e.no.calm, false)}</td></tr>
+      <tr><td>Other days (${e.no.n})</td><td>${f(e.no.perDay)}</td><td>${fmtMin(e.no.recovery)}</td><td>${e.no.calm == null ? "–" : Math.round(e.no.calm) + "%"}</td></tr>
     </table></div>
-    <p class="hint" style="margin:8px 0 0">Calm score = average of your nightly Patience, Voice and Recovery ratings. This shows a pattern, not proof: busy days may also be the days you skip practice.</p>`;
+    <p class="hint" style="margin:8px 0 0">Calm evenings = nights you checked in as Calm. This shows a pattern, not proof: busy days may also be the days you skip practice.</p>`;
 }
 function mandalaHTML(keys) {
   const tk = todayKey();
@@ -752,9 +750,9 @@ function sadhanaStatsHTML() {
   if (!d.list.length) return bits.length ? `<p class="hint center">Today: ${bits.join(" · ")}</p>` : "";
   return fold("today", `Today: ${bits.join(" · ")}`, `<ul class="list">${d.list.slice().reverse().map(x => `<li><span>${KIND[x.kind].emoji} ${esc(x.label)}${x.kind === "japa" ? ` · ${x.beads} beads` : x.kind === "pranayama" ? ` · ${x.rounds} rounds` : ` · ${x.minutes} min`}${x.after ? ` <span class="src">· stillness ${x.before ? x.before + "→" : ""}${x.after}</span>` : ""}</span>
       <button class="x" data-action="s:del" data-id="${x.id}" aria-label="Delete">×</button></li>`).join("")}</ul>
-    <p class="hint" style="margin:8px 0 0">The 41-day mandala and "does practice help?" are on the Progress tab.</p>`);
+    <p class="hint" style="margin:8px 0 0">The 41-day mandala and "does practice help?" are in Insights.</p>`);
 }
-// Used by the Progress tab.
+// Used by Insights.
 function sadhanaProgressCard(keys) {
   const t = sadhanaTotals(keys[0], keys[keys.length - 1]);
   return `<div class="card">
@@ -770,21 +768,6 @@ function sadhanaProgressCard(keys) {
     <h3 style="font-size:15px;margin:12px 0 6px">Practice days vs other days</h3>
     ${effectHTML(keys)}
     <button class="btn block" style="margin-top:10px" data-action="goto" data-tab="sadhana">Open Sadhana</button>
-  </div>`;
-}
-// Used by the Today tab.
-function sadhanaTodayCard() {
-  const k = todayKey(), d = sadhanaTotals(k, k), m = malaLive(), beads = d.beads + m.total;
-  const done = d.list.length > 0;
-  const bits = [beads && `📿 ${beads} beads`, d.pRounds && `🌬 ${d.pRounds} rounds`, d.mMin && `🪷 ${d.mMin} min`].filter(Boolean);
-  return `<div class="card ${done ? "done" : ""}">
-    <h2>Sadhana ${done ? "✓" : ""}</h2>
-    <p class="hint">${bits.length ? bits.join(" · ") : "Japa, pranayama or meditation. Any one lights today on your 41-day grid."}</p>
-    <div class="row">
-      <button class="btn" data-action="s:open" data-m="mala" style="flex:1">📿 Mala</button>
-      <button class="btn" data-action="s:open" data-m="pranayama" style="flex:1">🌬 Breath</button>
-      <button class="btn" data-action="s:open" data-m="meditation" style="flex:1">🪷 Meditate</button>
-    </div>
   </div>`;
 }
 // Header banner while a meditation runs on another tab.
@@ -896,7 +879,11 @@ view.addEventListener("click", e => {
     case "pStop": pStop(false); render(); break;
     case "sankalpa": { const i = document.getElementById("sSankalpa"); if (i) i.value = sd().lastSankalpa = SANKALPAS[+el.dataset.i]; saveSoon(); break; }
     case "medStart": medStart(); break;
-    case "medGo": sMode = "meditation"; go("sadhana"); medStart(); break; // "Start session" on Home
+    case "anchor": // one-tap start from Today
+      if (pace && pace.timer) pStop(true);
+      beforeScore = null; sMode = el.dataset.m; go("sadhana");
+      if (sMode === "mala") openFocus(); else if (sMode === "pranayama") pStart(anchorRounds()); else if (!med) medStart();
+      break;
     case "medBell": med.bell = med.bell ? 0 : (s.medBell || 5); med.nextBell = (Math.floor(medElapsed() / 60000 / med.bell || 0) + 1) * med.bell * 60000; render(); break;
     case "bhramari": // from the Trigger screen
       s.pTech = "bhramari"; s.pRounds.bhramari = 5; save();
@@ -914,7 +901,7 @@ view.addEventListener("input", e => {
 
 // Keyboard: Space / Enter / ↑ / + count a bead, Backspace / ↓ / − undo, Esc leaves full screen.
 document.addEventListener("keydown", e => {
-  if (tab !== "sadhana" || sMode !== "mala") return;
+  if (tab !== "sadhana" || sMode !== "mala" || playerOpen() || drawerOpen() || document.getElementById("ambPop")) return;
   const tag = document.activeElement && document.activeElement.tagName;
   if (/INPUT|TEXTAREA|SELECT/.test(tag) || e.metaKey || e.ctrlKey || e.altKey || e.repeat) return;
   // Outside full screen, let Space/Enter press a focused button as normal.
@@ -926,4 +913,5 @@ document.addEventListener("keydown", e => {
 
 setInterval(() => { medTick(); if (pace && pace.timer) pPaint(false); }, 250);
 
-render();
+boot();
+checkStorage(isStandalone());

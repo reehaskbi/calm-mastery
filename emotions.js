@@ -96,7 +96,7 @@ let htEdit = null, qz = null;
 function renderEmotions() {
   const e = EM(), a = attentiveness(), a14 = attentiveness(14), p14 = attentiveness(14, addDays(todayKey(), -14));
   view.innerHTML = `
-    <button class="btn" data-action="goto" data-tab="progress" style="margin-bottom:12px">‹ Insights</button>
+    <button class="btn back" data-action="goto" data-tab="toolkit">‹ Insights</button>
 
     <div class="card">
       <h2>Attentiveness</h2>
@@ -106,7 +106,7 @@ function renderEmotions() {
         <p class="hint" style="margin:6px 0 0"><span class="dot b"></span> Before ${a.before} · <span class="dot d"></span> While acting ${a.during} · <span class="dot a"></span> Afterwards ${a.after} <span class="src">(last 30 days)</span></p>
         ${a14.pct != null ? `<p style="margin:10px 0 0"><b>${a14.pct}%</b> caught before acting in the last 14 days${p14.pct != null ? trend(a14.pct, p14.pct, false) + ` <span class="src">vs ${p14.pct}% before</span>` : ""}</p>` : ""}
         ${a.strong + a.wrong ? `<p class="hint" style="margin:6px 0 0">${a.strong} reaction${a.strong === 1 ? " was" : "s were"} too strong and ${a.wrong} the wrong emotion: good candidates for the trigger map below.</p>` : ""}`
-      : `<p class="hint" style="margin:0">No data yet. Next time something sets you off, log it in <b>Capture › Trigger</b> and answer the two replay questions.</p>`}
+      : `<p class="hint" style="margin:0">No data yet. Next time something sets you off, open <b>Reset</b>, go step by step, and answer the two replay questions.</p>`}
     </div>
 
     ${htEdit ? htFormHTML() : `
@@ -141,7 +141,7 @@ function htRowHTML(t) {
   return `<li>
     <div class="hab-row-top"><b>${f.emoji} ${esc(t.text)}</b><span class="pchip">${t.strength}${now !== t.strength ? ` → ${now}` : ""}/10</span></div>
     ${t.reappraisal ? `<small>Calmer read: ${esc(t.reappraisal)}</small>` : ""}
-    ${due ? `<div class="ht-rate"><small>A week has passed. How strong is it now?</small><div class="chips">${Array.from({ length: 10 }, (_, i) => `<button class="chip" data-action="e:rate" data-id="${t.id}" data-v="${i + 1}">${i + 1}</button>`).join("")}</div></div>` : ""}
+    ${due ? `<div class="ht-rate"><small>A week has passed. How strong is it now? 1 = Barely, 10 = Overwhelming</small><div class="chips">${Array.from({ length: 10 }, (_, i) => `<button class="chip" data-action="e:rate" data-id="${t.id}" data-v="${i + 1}">${i + 1}</button>`).join("")}</div></div>` : ""}
     <div class="row hab-meta"><span class="src">${f.label}${t.ratings.length ? ` · re-rated ${t.ratings.length}×` : ""}${now < t.strength ? ` · <b>${t.strength - now} weaker</b>` : ""}</span><span style="flex:1"></span>
       <button class="linkbtn" data-action="e:edit" data-id="${t.id}">Edit</button>
       <button class="x" data-action="e:del" data-id="${t.id}" aria-label="Delete ${esc(t.text)}">×</button></div>
@@ -152,16 +152,16 @@ function htFormHTML() {
   return `<div class="card hab-form">
     <h2>${t.id ? "Edit trigger" : "Map a trigger"}</h2>
     <label class="field"><span>The situation</span><small>Be specific: who, what, when.</small>
-      <input type="text" id="ht_text" value="${esc(t.text || "")}" placeholder="Someone ignores a deadline they agreed to"></label>
+      <input type="text" id="ht_text" value="${esc(t.text || "")}" placeholder="Someone ignores a deadline"></label>
     <p class="law">Which emotion does it set off?</p>
     <div class="chips">${Object.entries(EMO_FAMILIES).filter(([k]) => k !== "enjoyment" && k !== "surprise").map(([k, x]) => `<button class="chip ${t.family === k ? "selected" : ""}" data-action="e:fam" data-f="${k}">${x.emoji} ${x.label}</button>`).join("")}</div>
     ${f ? `<p class="hint" style="margin:8px 0 0">${esc(f.theme)}</p>` : ""}
-    <p class="law">How strong is it right now? (1–10)</p>
+    <p class="law">How strong is it right now? (1 = Barely, 10 = Overwhelming)</p>
     <div class="chips">${Array.from({ length: 10 }, (_, i) => `<button class="chip ${t.strength === i + 1 ? "selected" : ""}" data-action="e:str" data-v="${i + 1}">${i + 1}</button>`).join("")}</div>
     <label class="field" style="margin-top:12px"><span>Where might it come from? (optional)</span><small>An old experience, a family pattern, a value it touches.</small>
       <input type="text" id="ht_origin" value="${esc(t.origin || "")}" placeholder="Being let down at my first job"></label>
     <label class="field"><span>A calmer way to read it</span><small>Prepared now, while you're calm, so it's ready when it fires.</small>
-      <input type="text" id="ht_reappraisal" value="${esc(t.reappraisal || "")}" placeholder="They're overloaded, not disrespecting me"></label>
+      <input type="text" id="ht_reappraisal" value="${esc(t.reappraisal || "")}" placeholder="They're overloaded, not rude"></label>
     <div class="row"><button class="btn primary" data-action="e:save" style="flex:1">${t.id ? "Save changes" : "Add to my map"}</button><button class="btn" data-action="e:cancel">Cancel</button></div>
   </div>`;
 }

@@ -67,13 +67,13 @@ function eqEvidence(key, k = todayKey()) {
 function eqRateHTML(k = todayKey()) {
   const r = EQP().ratings[k] || {};
   return EQ_DOMAINS.map(d => `<label class="field"><span>${d.emoji} ${esc(d.name)}</span><small>${esc(d.q)}</small>
-    <div class="score">${[1, 2, 3, 4, 5].map(v => `<button type="button" class="${r[d.key] === v ? "selected" : ""}" data-action="q:rate" data-key="${d.key}" data-v="${v}" data-k="${k}">${v}</button>`).join("")}</div>
+    <div class="score">${[1, 2, 3, 4, 5].map(v => `<button type="button" class="${r[d.key] === v ? "selected" : ""}" data-action="q:rate" data-key="${d.key}" data-v="${v}" data-k="${k}">${v}</button>`).join("")}</div>${anchors()}
     ${eqEvidence(d.key, k) ? `<small class="src">Your logs: ${esc(eqEvidence(d.key, k))}</small>` : ""}</label>`).join("");
 }
 function eqReviewCard() {
   return `<div class="card">
     <h2>EQ profile</h2>
-    <p class="hint">Rate your week in the five areas of emotional intelligence (1–5). Your logs are shown under each, as a reality check.</p>
+    <p class="hint">Rate your week in the five areas of emotional intelligence. Your logs are shown under each, as a reality check.</p>
     ${eqRateHTML()}
   </div>`;
 }
@@ -108,7 +108,7 @@ function eqInsightCard() {
 function renderEQ() {
   const { all } = eqLatest(), hist = all.slice(0, 8).reverse();
   view.innerHTML = `
-    <button class="btn" data-action="goto" data-tab="progress" style="margin-bottom:12px">‹ Insights</button>
+    <button class="btn back" data-action="goto" data-tab="toolkit">‹ Insights</button>
     <div class="card">
       <h2>This week's EQ profile</h2>
       <p class="hint">Be honest rather than kind: the profile is only useful if it's accurate. Saves as you tap.</p>

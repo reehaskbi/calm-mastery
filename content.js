@@ -209,7 +209,7 @@ const CUE_CAUTION = "No single cue means one thing. Look for (1) a change from t
 // What the app shows when the trigger button is pressed.
 const TRIGGER_TYPES = {
   urgency: {
-    label: "Impatience / urgency",
+    label: "Impatience / urgency", next: "Ask: will this delay matter in 7 days?",
     emoji: "⏱",
     steps: [
       "Exhale slowly, longer than you inhale. Twice.",
@@ -220,7 +220,7 @@ const TRIGGER_TYPES = {
     src: ["bruehlman2015", "ross1977", "friedman1974"],
   },
   voice: {
-    label: "Voice rising / snapping",
+    label: "Voice rising / angry", next: "Lower your pitch. Speak at half your speed.",
     emoji: "🔊",
     steps: [
       "Stop talking. Slow exhale for a count of 3 before your next word.",
@@ -231,19 +231,31 @@ const TRIGGER_TYPES = {
     src: ["lieberman2007", "zaccaro2018", "samhsa2019"],
   },
   sulking: {
-    label: "Hurt / sulking / withdrawing",
+    label: "Hurt / withdrawing", next: "Say how long you need, then come back.",
     emoji: "🌧",
     steps: [
       "Name the unmet expectation: \"I expected ___ and got ___.\"",
-      "Say it out loud, neutrally: \"I need 15 minutes to think, then let's talk.\" Start the timebox below.",
+      "Say it out loud, neutrally: \"I need 15 minutes to think, then let's talk.\" Then come back when the time is up.",
       "Third-person check: \"What would I tell a friend who felt this way?\"",
       "When the time is up, re-engage with one sentence: what you saw, what you felt, what you need.",
     ],
     src: ["linehan2015", "kross2014", "rosenberg2003"],
     timeboxMin: 15,
   },
+  stress: {
+    label: "Stressed / overwhelmed",
+    emoji: "🌀",
+    steps: [
+      "Exhale slowly, longer than you inhale. Twice.",
+      "Feet flat, shoulders down. Name three things you can see.",
+      "Write down everything pulling at you, then circle the one that matters most now.",
+      "Do only the next two minutes of that one thing. The rest can wait.",
+    ],
+    src: ["balban2023", "lieberman2007"],
+    next: "Pick one thing. Do only its next two minutes.",
+  },
   other: {
-    label: "Other strong reaction",
+    label: "Other strong reaction", next: "Name the feeling in one word.",
     emoji: "⚡",
     steps: [
       "Slow exhale, longer than the inhale. Twice.",
@@ -303,7 +315,7 @@ const PILLARS = [
         "System 1 is fast, automatic and confident; System 2 is slow and checks the evidence.",
         "We build confident stories from whatever little we see, ignoring what we don't see.",
         "Slowing down to ask \"what is the evidence?\" catches most snap misjudgements.",
-      ], inApp: "Night log: first read versus evidence, two alternatives, Why × 3. Decision check: gut answer, bias checks, premortem, prediction and calibration." },
+      ], inApp: "Reflection: first read, two alternatives, Why × 3. Decision check: gut answer, bias checks, premortem, prediction and calibration." },
       { title: "Superforecasting", author: "Philip Tetlock & Dan Gardner", ideas: [
         "Write predictions down so you can't rewrite them afterwards.",
         "Check them and keep score; calibration improves only with feedback.",
@@ -337,7 +349,7 @@ const PILLARS = [
       { title: "Physiological sigh research", author: "Balban et al. (Huberman lab), 2023", ideas: [
         "Two inhales then a long exhale lowers arousal quickly.",
         "Five minutes a day improved mood more than mindfulness in the trial.",
-      ], inApp: "The morning breathing timer (3 sighs, 1 or 5 minutes)." },
+      ], inApp: "Reset and Release Tension: a guided 30-second physiological sigh." },
     ],
   },
   {
@@ -350,14 +362,14 @@ const PILLARS = [
       { title: "The Chimp Paradox", author: "Steve Peters", ideas: [
         "Your fast emotional 'chimp' reacts before your reasoning self can.",
         "Let the first wave pass (breathe, time-out), then decide with your reasoning self.",
-      ], inApp: "The Trigger flow and its timer." },
+      ], inApp: "Reset, and its step-by-step guide with a timer." },
       { title: "Nonviolent Communication", author: "Marshall Rosenberg", ideas: [
         "Separate what you observed from your judgement of it.",
         "Say: what I saw, what I feel, what I need, and one clear request.",
       ], inApp: "Re-engaging after a sulk, and the fact-versus-story night log." },
       { title: "Atlas of the Heart", author: "Brené Brown", ideas: [
         "Precise emotion words give you more control than vague ones like 'upset'.",
-      ], inApp: "The feeling-word chips in the Trigger flow." },
+      ], inApp: "The feeling-word chips in the step-by-step reset." },
       { title: "Emotional Agility", author: "Susan David", ideas: [
         "Notice and name the feeling, step back from it, then act on your values.",
         "Stepping away for a stated, limited time is healthy; disappearing isn't.",
@@ -377,17 +389,17 @@ const PILLARS = [
         "Genuine interest in others, their name and sincere appreciation win more than trying to impress.",
         "Criticism makes people defend themselves; you can't win an argument.",
         "Admit mistakes quickly, ask rather than order, and let people save face.",
-      ], inApp: "Relationship bank: a daily connection drill on Home." },
+      ], inApp: "Relationship bank: a daily connection drill." },
       { title: "Stillness Is the Key", author: "Ryan Holiday", ideas: [
         "Stillness of mind: limit inputs, slow down, write things out.",
         "Stillness of spirit: let go of ego, know what is enough, be present.",
         "Stillness of body: sleep, walk, keep a routine, seek some solitude.",
-      ], inApp: "Renewal: the evening Sharpen-the-saw check-in on Night, with a rotating stillness question." },
+      ], inApp: "Renewal: the evening Sharpen-the-saw check-in in Reflection, with a rotating stillness question." },
       { title: "Master Your Emotions", author: "Thibaut Meurisse", ideas: [
         "Feelings follow the story you tell about an event; change the story and the feeling shifts.",
         "Body, breath, words, surroundings, music and sleep are levers you can pull within minutes.",
         "Positive emotions can be conditioned with small daily practices such as gratitude.",
-      ], inApp: "Mood & mindset: lever + before/after rating, Three good things (also on Night), quick guides." },
+      ], inApp: "Mood & mindset: lever + before/after rating, Three good things (also in the Night wind-down), quick guides." },
       { title: "Atomic Habits", author: "James Clear", ideas: [
         "Make it easy: tiny daily actions beat occasional big efforts.",
         "Never miss twice: one miss is an accident, two is a new habit.",
@@ -405,7 +417,7 @@ const LAYERS = [
   { name: "4 · Presence", text: "Open, grounded posture, calm pace, hands visible. Subtly match the other person's pace to build rapport." },
 ];
 
-const CRISIS_TEXT = "This app supports skill-building. It is not therapy or medical treatment. If you have thoughts of harming yourself or someone else, contact a professional or call Tele-MANAS on 14416 (India, free, 24/7) or your local emergency number.";
+const CRISIS_TEXT = "This app supports skill-building. It is not therapy or medical treatment. If you have thoughts of harming yourself or someone else, contact a professional or call your local emergency number.";
 
 // ---------- Sadhana: japa mala, pranayama, meditation ----------
 // Techniques follow the Common Yoga Protocol and Light on Pranayama. Ratios are in seconds.

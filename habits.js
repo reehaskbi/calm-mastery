@@ -16,7 +16,7 @@ const HABIT_STARTERS = [
   { kind: "build", name: "Pause before replying", when: "whenever someone says something that stings", where: "at work and at home",
     stack: "After I feel the sting,", tiny: "Breathe out slowly once before I speak", reward: "Notice that I stayed in charge" },
   { kind: "build", name: "Morning calm breath", when: "7:30 am", where: "by my bed",
-    stack: "After I switch off the alarm,", tiny: "Do 3 physiological sighs", reward: "Tick it on the Home screen" },
+    stack: "After I switch off the alarm,", tiny: "Do 3 physiological sighs", reward: "Tick it on Today" },
   { kind: "build", name: "One sincere appreciation", when: "before lunch", where: "at work",
     stack: "After my first meeting,", tiny: "Thank one person for something specific", reward: "See their reaction" },
   { kind: "build", name: "Ask one genuine question", when: "in my first conversation of the day", where: "anywhere",
@@ -72,7 +72,7 @@ function identityShort() {
   return s.replace(/^I am (someone who |a |an )?/i, "").replace(/\.$/, "");
 }
 
-// ---------- Home card ----------
+// ---------- Today: my habits (shown once there is a habit) ----------
 function habitsHomeCard() {
   if (!state.startDate) return "";
   const g = G(), hs = activeHabits(), k = todayKey();
@@ -119,11 +119,11 @@ function renderHabits() {
   const idText = g.identity ? g.identity.statement : "";
   const week = habitVotes(addDays(k, -6), k);
   view.innerHTML = `
-    <button class="btn" data-action="goto" data-tab="progress" style="margin-bottom:12px">‹ Insights</button>
+    <button class="btn back" data-action="goto" data-tab="toolkit">‹ Insights</button>
     <div class="card">
       <h2>Identity</h2>
       <p class="hint">Start with who you want to be, not what you want to get. Each habit you complete is a vote for this person.</p>
-      <input type="text" id="hIdentity" value="${esc(idText)}" placeholder="I am someone who stays calm under pressure.">
+      <input type="text" id="hIdentity" value="${esc(idText)}" placeholder="I am someone who stays calm.">
       <div class="chips" style="margin-top:8px">${HABIT_IDENTITIES.map((x, i) => `<button class="chip" data-action="h:idpick" data-i="${i}">${esc(x.replace(/^I am (someone who )?/, "").replace(/\.$/, ""))}</button>`).join("")}</div>
       <button class="btn primary" data-action="h:idsave" style="margin-top:10px">Save identity</button>
       ${g.identity ? `<p class="hint" style="margin:10px 0 0"><b>${week}</b> vote${week === 1 ? "" : "s"} for this identity in the last 7 days.</p>` : ""}
@@ -186,7 +186,7 @@ function habitFormHTML() {
       <p class="law">3 · Make it easy</p>
       ${f("tiny", "Two-minute version", "The smallest version that still counts. Start here.", "Breathe out slowly once before I speak")}
       <p class="law">4 · Make it satisfying</p>
-      <p class="hint" style="margin:0 0 12px">Tick it on Home the moment it's done: each tick is a vote for your identity, and the streak keeps the chain going.</p>`
+      <p class="hint" style="margin:0 0 12px">Tick it on Today the moment it's done: each tick is a vote for your identity, and the streak keeps the chain going.</p>`
     : `
       <p class="law">1 · Make it invisible</p>
       ${f("cue", "Remove or spot the cue", "What sets it off, and how can you see it less?", "Charge the phone outside the bedroom")}
@@ -196,7 +196,7 @@ function habitFormHTML() {
       ${f("friction", "Add friction", "One extra step between you and the habit.", "Write a draft, never send straight away")}
       <p class="law">4 · Make it unsatisfying</p>
       ${f("partner", "Accountability partner (optional)", "Someone who'll ask you how it went.", "A friend's name")}
-      <p class="hint" style="margin:0 0 12px">Each day you avoid it, tick it on Home: that is a vote too.</p>`}
+      <p class="hint" style="margin:0 0 12px">Each day you avoid it, tick it on Today: that is a vote too.</p>`}
     <div class="row"><button class="btn primary" data-action="h:save" style="flex:1">${h.id ? "Save changes" : "Add habit"}</button><button class="btn" data-action="h:cancel">Cancel</button></div>
   </div>`;
 }
@@ -206,7 +206,7 @@ function scorecardHTML() {
   const sc = G().scorecard;
   return `<p class="hint">List what you already do in a normal day, then mark each: <b>+</b> helps the person you want to be, <b>–</b> works against it, <b>=</b> neutral. No judgement: just notice.</p>
     ${sc.length ? `<ul class="list score-list">${sc.map(x => `<li><span>${esc(x.text)}</span><span class="row nowrap">${["+", "=", "–"].map(m => `<button class="chip ${x.mark === m ? "selected" : ""}" data-action="h:mark" data-id="${x.id}" data-m="${m}">${m}</button>`).join("")}<button class="x" data-action="h:scdel" data-id="${x.id}" aria-label="Remove">×</button></span></li>`).join("")}</ul>` : ""}
-    <div class="row" style="margin-top:8px"><input type="text" id="hScoreText" placeholder="e.g. Check phone first thing in the morning" style="flex:1"><button class="btn" data-action="h:scadd">Add</button></div>
+    <div class="row" style="margin-top:8px"><input type="text" id="hScoreText" placeholder="e.g. Check phone on waking" style="flex:1"><button class="btn" data-action="h:scadd">Add</button></div>
     ${sc.length ? `<p class="hint" style="margin:10px 0 0">${sc.filter(x => x.mark === "+").length} help · ${sc.filter(x => x.mark === "–").length} work against · ${sc.filter(x => x.mark === "=").length} neutral. A “–” is a good candidate for “Break a habit”.</p>` : ""}`;
 }
 
@@ -241,7 +241,7 @@ view.addEventListener("click", e => {
       if (!hEdit.name) { toast("Give the habit a name"); return; }
       if (hEdit.id) Object.assign(g.habits.find(x => x.id === hEdit.id), hEdit);
       else g.habits.push({ ...hEdit, id: uid(), created: k, active: true, level: 1 });
-      hEdit = null; save(); toast("Habit saved. Tick it on Home when it's done."); render(); break;
+      hEdit = null; save(); toast("Habit saved. Tick it on Today when it's done."); render(); break;
     }
     case "pause": h.active = h.active === false; save(); render(); break;
     case "del": if (confirm(`Delete “${h.name}” and its history?`)) { g.habits = g.habits.filter(x => x !== h); Object.values(g.log).forEach(d => delete d[h.id]); save(); render(); } break;

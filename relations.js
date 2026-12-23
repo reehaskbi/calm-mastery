@@ -77,17 +77,6 @@ function listenAvg(days = 30, k = todayKey()) {
   return rows.length ? { n: rows.length, avg: rows.reduce((a, x) => a + x.score, 0) / rows.length } : { n: 0, avg: null };
 }
 
-// ---------- Home card: today's drill ----------
-function relHomeCard() {
-  if (!state.startDate) return "";
-  const k = todayKey(), d = DRILLS[drillFor(k)], done = !!(RL().drills[k] && RL().drills[k].done);
-  return `<div class="card hab-card">
-    <div class="hab-head"><div><small>Today's connection drill</small><b>${esc(d.t)}</b></div>
-      <button class="hab-tick" data-action="r:drill" aria-pressed="${done}" aria-label="${done ? "Undo" : "Done"}">${done ? "✓" : ""}</button></div>
-    <p class="hint" style="margin:6px 0 0">${esc(d.d)}</p>
-  </div>`;
-}
-
 // ---------- People › person card ----------
 function relPersonCard(p) {
   const b = bank(p.id), tx = RL().tx.filter(t => t.personId === p.id).slice(-6).reverse(), lastWd = tx.find(t => t.kind === "wd");
@@ -132,7 +121,7 @@ function renderRel() {
   const ppl = state.people.map(p => ({ p, b: bank(p.id) })).sort((a, b) => a.b.net - b.b.net || (a.b.lastDep || "").localeCompare(b.b.lastDep || ""));
   const streak = (() => { let n = 0, x = done ? k : addDays(k, -1); while (r.drills[x] && r.drills[x].done) { n++; x = addDays(x, -1); } return n; })();
   view.innerHTML = `
-    <button class="btn" data-action="goto" data-tab="progress" style="margin-bottom:12px">‹ Insights</button>
+    <button class="btn back" data-action="goto" data-tab="toolkit">‹ Insights</button>
 
     <div class="card">
       <h2>Today's connection drill</h2>
@@ -147,7 +136,7 @@ function renderRel() {
       ${ppl.length ? `<p class="hint">Lowest balance first. Tap someone to add a deposit.</p><ul class="list">${ppl.map(({ p, b }) => `<li class="clickable" data-action="r:person" data-id="${p.id}">
         <span><b>${esc(p.name)}</b>${needsDeposit(p) ? ` <span class="src">· due a deposit</span>` : ""}</span>
         <span class="nowrap"><b class="${b.net < 0 ? "neg" : ""}">${b.net > 0 ? "+" : ""}${b.net}</b> <span class="src">${b.dep}↑ ${b.wd}↓ ›</span></span></li>`).join("")}</ul>`
-      : `<p class="hint">Add the people who matter most in <b>Capture › People</b>: partner, family, manager, team.</p>`}
+      : `<p class="hint">Add the people who matter most in <b>Toolkit › People</b>: partner, family, manager, team.</p>`}
       <button class="btn block" data-action="r:people" style="margin-top:10px">👥 Open People</button>
     </div>
 
