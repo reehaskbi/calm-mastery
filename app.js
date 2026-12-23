@@ -653,7 +653,7 @@ function renderProgress() {
   const last7 = avg(cycleTrig.filter(t => diffDays(t.date, tk) < 7).map(t => t.minutes));
   const counts = Object.keys(TRIGGER_TYPES).map(k => [k, cycleTrig.filter(t => t.type === k).length]), maxC = Math.max(1, ...counts.map(c => c[1]));
   const cycleWins = state.wins.filter(inRange(cStart, cEnd));
-  const winCounts = Object.keys(WINS).map(k => [k, cycleWins.filter(w => w.type === k).length]), maxW = Math.max(1, ...winCounts.map(c => c[1]));
+  const winCounts = Object.keys(WINS).map(k => [k, cycleWins.filter(w => w.type === k).length]);
   const weeks = Array.from({ length: 6 }, (_, w) => {
     const wk = keys.slice(w * 7, w * 7 + 7).map(k => state.days[k] && state.days[k].night).filter(Boolean);
     return EQ_SCORES.map(s => avg(wk.map(x => x.scores && x.scores[s.key]).filter(Boolean)));
@@ -682,11 +682,12 @@ function renderProgress() {
       ${cycleTrig.length ? recoveryChart(recByDay) : `<p class="hint" style="margin:12px 0 0">Your resets will appear here.</p>`}
     </div>
     ${sadhanaProgressCard(keys)}
-    ${fold("iTrig", `Triggers and wins (${cycleTrig.length} · ${cycleWins.length})`, `
-      <h3>Triggers this cycle</h3>
-      ${counts.map(([k, c]) => `<div class="bar-row"><span>${TRIGGER_TYPES[k].emoji} ${esc(TRIGGER_TYPES[k].label)}</span><div class="bar" style="width:${(c / maxC) * 100}%;opacity:${c ? 1 : .15}"></div><b>${c}</b></div>`).join("")}
-      <h3>Wins this cycle</h3>
-      ${winCounts.map(([k, c]) => `<div class="bar-row"><span>${WINS[k].emoji} ${esc(WINS[k].label)}</span><div class="bar good" style="width:${(c / maxW) * 100}%;opacity:${c ? 1 : .15}"></div><b>${c}</b></div>`).join("")}`)}
+    ${fold("iWins", `I handled something well (${cycleWins.length})`, `
+      <p class="hint">Stayed calm without needing a reset? Tap to note it. Optional: it doesn't change your scores. Numbers are for this cycle.</p>
+      <div class="win-grid">${winCounts.map(([key, c]) => `<button class="win-btn" data-action="win" data-w="${key}"><span aria-hidden="true">${WINS[key].emoji}</span>${esc(WINS[key].label)}${c ? `<b class="win-n" aria-label="${c} this cycle">${c}</b>` : ""}</button>`).join("")}</div>
+      ${state.wins.some(w => w.date === tk) ? `<p class="hint" style="margin-top:12px"><button class="linkbtn" data-action="undoWin">Undo last</button></p>` : ""}`)}
+    ${fold("iTrig", `Triggers this cycle (${cycleTrig.length})`,
+      counts.map(([k, c]) => `<div class="bar-row"><span>${TRIGGER_TYPES[k].emoji} ${esc(TRIGGER_TYPES[k].label)}</span><div class="bar" style="width:${(c / maxC) * 100}%;opacity:${c ? 1 : .15}"></div><b>${c}</b></div>`).join(""))}
     ${fold("iJourney", "Six-month journey", `
       <p class="hint">Day ${n} of about ${PROGRAMME_DAYS} · Month ${Math.min(6, Math.ceil(n / 30.5))} of 6 · <b>${esc(stage.name)}</b></p>
       <div class="pbar"><i style="width:${Math.min(100, (n / PROGRAMME_DAYS) * 100)}%"></i></div>

@@ -191,6 +191,7 @@ svg.chart text { fill: var(--muted); font-size: 10px; }
   padding: 10px; cursor: pointer; text-align: left; font-size: 14px; display: flex; gap: 8px; align-items: center; min-height: 52px;
 }
 .win-btn span { font-size: 20px; }
+.win-n { margin-left: auto; color: var(--accent); }
 .win-btn:active { background: var(--accent-soft); border-color: var(--accent); }
 .linkbtn { border: 0; background: none; color: var(--accent); cursor: pointer; padding: 0; text-decoration: underline; font-size: inherit; }
 .x { border: 0; background: none; color: var(--muted); cursor: pointer; font-size: 20px; line-height: 1; padding: 0 4px; }
@@ -772,9 +773,10 @@ a { color: var(--or2); }
 details.card.acc { padding: 0; }
 details.card.acc > summary { padding: 15px 18px; font-size: 15.5px; font-weight: 600; min-height: 48px; }
 details.card.acc[open] > summary { margin-bottom: 0; }
-details.card.acc > :not(summary) { margin-left: 18px; margin-right: 18px; }
+/* !important: an inline margin on a child must not pull it out to the card edge */
+details.card.acc > :not(summary) { margin-left: 18px !important; margin-right: 18px !important; }
 details.card.acc > :last-child:not(summary) { margin-bottom: 18px; }
-details.card.acc > .btn.block { width: calc(100% - 36px); }
+details.card.acc > :is(.btn.block, input, textarea, select, table) { width: calc(100% - 36px); }
 details.card.acc > summary + * { margin-top: 0; }
 details .card { border: 0; padding: 0; margin-bottom: 0; background: none; }
 .nested .card { border-top: 1px solid var(--line); border-radius: 0; padding: 16px 0; }
