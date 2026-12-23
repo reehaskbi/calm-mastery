@@ -24,7 +24,7 @@ Four tabs, plus Settings (gear, top right). Every screen has its own address (`#
   - *Pranayama*: a paced guide for Nadi Shodhana, Bhramari, Sama Vritti and slow deep breathing. Gentle mode removes breath holds.
   - *Meditate*: a 5-41 minute timer with a sankalpa (intention), three styles and optional bells.
   - Techniques and cautions follow the books in `Yoga and Pranayama/`, cited in the app.
-- **Insights > Progress**: scores worked out from what you do, the 41-day grid, recovery time, and weekly reviews.
+- **Insights > Progress**: scores worked out from what you do, the 41-day grid, recovery time, weekly reviews, and an optional one-tap log of moments you handled well.
 - **Insights > Toolkit**: the practice labs below, Observe (body-language cues), People and the Library.
 - **Settings**: calendar reminders (.ics), backup export/import, storage protection, install, erase.
 

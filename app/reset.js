@@ -141,7 +141,7 @@ document.addEventListener("keydown", e => { if (e.key === "Escape" && player) pl
 
 // ---------- Reset tab ----------
 function renderReset() {
-  const k = todayKey(), today = triggersOn(k), wins = state.wins.filter(w => w.date === k), rec = recoveryScore();
+  const k = todayKey(), today = triggersOn(k), rec = recoveryScore();
   view.innerHTML = `
     <div class="page-h"><h1>Reset</h1><p>Tap what you feel. A 30-second breath starts at once.</p></div>
     ${state.active ? `<div class="card accent-card"><b>Guided reset in progress</b>
@@ -153,9 +153,6 @@ function renderReset() {
       <button class="btn block" data-action="s:bhramari">🐝 Hum it down (Bhramari)</button>
       <button class="btn block" style="margin-top:8px" data-action="t:open">💬 Prepare a hard conversation</button>
       <button class="btn block" style="margin-top:8px" data-action="p:new0">⏱ Sort a delay before chasing it</button>`)}
-    ${fold("rWins", `I handled something well${wins.length ? ` (${wins.length} today)` : ""}`, `
-      <div class="win-grid">${Object.entries(WINS).map(([key, w]) => `<button class="win-btn" data-action="win" data-w="${key}"><span aria-hidden="true">${w.emoji}</span>${esc(w.label)}</button>`).join("")}</div>
-      ${wins.length ? `<p class="hint" style="margin:10px 0 0"><button class="linkbtn" data-action="undoWin">Undo last</button></p>` : ""}`)}
     ${fold("rPast", `Today's log (${today.length})`, `
       ${today.length ? `<ul class="list">${today.slice().reverse().map(t => { const T = TRIGGER_TYPES[t.type] || TRIGGER_TYPES.other; return `
         <li><span>${T.emoji} ${esc(t.note || T.label)}${t.emotions && t.emotions.length ? ` <span class="src">· ${esc(t.emotions.join(", "))}</span>` : ""}</span>
