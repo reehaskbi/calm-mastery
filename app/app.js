@@ -1,5 +1,5 @@
 // NeuroLens: the full personal system.
-// All data stays in this browser's localStorage on this device. Use Progress > Export to back up.
+// All data stays in this browser's localStorage on this device. Use Settings > Export to back up.
 
 const KEY = "calm-mastery.v1"; // storage key kept from v1 so existing data loads
 const CYCLE = 41;
@@ -69,12 +69,16 @@ function dayData(k) {
   if (!state.days[k].morning) state.days[k].morning = {};
   return state.days[k];
 }
-function morningDone(k) { const d = state.days[k]; return !!(d && d.morning && d.morning.breath && d.morning.focus); }
-function nightDone(k) { const d = state.days[k]; return !!(d && d.night); }
+// The morning anchor is any Sadhana practice (older data: the morning breath). The night is a check-in, a breath or a reflection.
+function morningDone(k) { const d = state.days[k]; return !!(d && d.morning && d.morning.breath) || sadhanaOn(k); }
+function nightDone(k) { const n = state.days[k] && state.days[k].night; return !!(n && (n.mood || n.breath || n.savedAt)); }
+// Any practice, a short breath or a finished reset counts as having practised.
+function practisedOn(k) {
+  return morningDone(k) || nightDone(k) || !!(state.days[k] && state.days[k].sighs) || state.triggers.some(t => t.date === k && t.via === "reset");
+}
 function dayStatus(k) {
-  const m = morningDone(k), n = nightDone(k);
-  if (m && n) return "full";
-  if (m || n || sadhanaOn(k)) return "partial"; // japa, pranayama or meditation also counts as practice
+  if (morningDone(k) && nightDone(k)) return "full";
+  if (practisedOn(k)) return "partial";
   return k < todayKey() ? "missed" : "future";
 }
 function streak() {
@@ -112,11 +116,12 @@ function fmtClock(ms) {
   const h = Math.floor(t / 3600), m = Math.floor((t % 3600) / 60), s = t % 60;
   return (h ? h + ":" + String(m).padStart(2, "0") : String(m).padStart(2, "0")) + ":" + String(s).padStart(2, "0");
 }
-function fmtMin(m) { if (m == null) return "–"; return m < 60 ? `${Math.round(m)} min` : `${(m / 60).toFixed(1)} h`; }
+function fmtMin(m) { if (m == null) return "–"; if (m < 1) return `${Math.round(m * 60)} s`; return m < 60 ? `${Math.round(m)} min` : `${(m / 60).toFixed(1)} h`; }
 function fmtDate(k) { return parseKey(k).toLocaleDateString(undefined, { day: "numeric", month: "short" }); }
 function srcList(keys) { return keys.map(k => `<p class="src">${esc(SOURCES[k])}</p>`).join(""); }
 function toast(msg) {
-  const t = document.createElement("div"); t.className = "toast"; t.textContent = msg;
+  document.querySelectorAll(".toast").forEach(x => x.remove()); // one at a time
+  const t = document.createElement("div"); t.className = "toast"; t.setAttribute("role", "status"); t.textContent = msg;
   document.body.appendChild(t); setTimeout(() => t.remove(), 1800);
 }
 function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
@@ -127,278 +132,239 @@ function download(name, text, type) {
   link.href = u; link.download = name; document.body.appendChild(link); link.click(); link.remove();
   setTimeout(() => URL.revokeObjectURL(u), 1000);
 }
-const disclaimer = () => `<p class="disclaimer">${esc(CRISIS_TEXT)}</p>`;
-const notStarted = () => `<div class="card"><p>Start the programme on the Today tab first.</p><button class="btn primary" data-action="goto" data-tab="today">Go to Today</button></div>`;
+const disclaimer = () => `<p class="disclaimer">${esc(CRISIS_TEXT)} <a href="https://findahelpline.com" target="_blank" rel="noopener noreferrer">Find a helpline in your country</a> (findahelpline.com). In India, call Tele-MANAS on <a href="tel:14416">14416</a>, free, 24/7.</p>`;
+const notStarted = () => `<div class="card"><p>Start the programme on Today first.</p><button class="btn primary" data-action="goto" data-tab="today">Go to Today</button></div>`;
 
 // ---------- navigation state ----------
-const TABS = ["today", "capture", "sadhana", "night", "library", "progress"];
+// `tab` is the screen being shown. The four bottom tabs are today, reset, sadhana and progress (Insights);
+// every other screen belongs to one of them (see NAV_OF).
 let tab = "today", captureMode = "trigger", personId = null, nightDate = null;
-// App shortcuts open ./#trigger, ./#observe or ./#night
-{
-  const h = location.hash.slice(1);
-  if (h === "trigger" || h === "observe") { tab = "capture"; captureMode = h; }
-  else if (TABS.includes(h)) tab = h;
-  // #mala, #pranayama, #meditate and #sadhana are read (and cleared) by sadhana.js
-  if (location.hash && !["mala", "pranayama", "meditate", "sadhana"].includes(h)) history.replaceState(null, "", location.pathname);
+
+// ---------- URL hash routes ----------
+// Every screen has an address (#/today, #/sadhana/pranayama, #/toolkit/habit-lab…), so the browser's
+// Back and Forward buttons work and any screen can be bookmarked. render() keeps the address in step.
+const LAB_ROUTES = {
+  habits: "habit-lab", emotions: "emotion-lab", talk: "say-it-well", prio: "first-things-first", mood: "mood", rel: "relationships",
+  eq: "eq-profile", decide: "decision-check", shield: "influence-shield", renew: "renewal", body: "body-language",
+};
+const NAV_OF = { today: "today", night: "today", reset: "reset", sadhana: "sadhana" }; // anything else is Insights
+const OLD_LINKS = { trigger: "reset", capture: "reset", observe: "toolkit/observe", people: "toolkit/people", night: "today", progress: "insights",
+  mala: "sadhana/mala", pranayama: "sadhana/pranayama", meditate: "sadhana/meditate", home: "today" }; // installed app shortcuts and old bookmarks
+function routeOf() {
+  switch (tab) {
+    case "night": return "today/reflection";
+    case "capture": return captureMode === "observe" ? "toolkit/observe" : captureMode === "people" ? "toolkit/people" + (personId ? "/" + personId : "") : "reset/guided";
+    case "sadhana": return "sadhana/" + (sMode === "meditation" ? "meditate" : sMode);
+    case "progress": return "insights";
+    case "review": return "insights/review" + (reviewKey ? "/" + reviewKey : "");
+    default: return LAB_ROUTES[tab] ? "toolkit/" + LAB_ROUTES[tab] : tab; // today, reset, toolkit, library
+  }
 }
-// A shortcut tapped while the app is already open only changes the hash, without reloading: handle that too.
-window.addEventListener("hashchange", () => {
-  const h = location.hash.slice(1); if (!h) return;
-  history.replaceState(null, "", location.pathname);
-  if (["mala", "pranayama", "meditate", "sadhana"].includes(h)) { sMode = h === "meditate" ? "meditation" : h === "sadhana" ? "mala" : h; go("sadhana"); }
-  else if (h === "trigger" || h === "observe") { captureMode = h; personId = null; go("capture"); }
-  else if (TABS.includes(h)) go(h);
-  window.scrollTo(0, 0);
-});
+// Points the navigation state at an address. Unknown addresses open Today.
+function applyRoute(hash) {
+  let r = String(hash || "").replace(/^#\/?/, "").replace(/\/+$/, "");
+  if (Object.hasOwn(OLD_LINKS, r)) r = OLD_LINKS[r];
+  const [a, b, c] = r.split("/");
+  let next = "today";
+  if (a === "today" && b === "reflection") next = "night";
+  else if (a === "reset") { next = "reset"; if (b === "guided") { next = "capture"; captureMode = "trigger"; } }
+  else if (a === "sadhana") { next = "sadhana"; const m = b === "meditate" ? "meditation" : b === "pranayama" ? b : "mala"; if (m !== sMode && pace && pace.timer) pStop(true); sMode = m; }
+  else if (a === "insights") { next = "progress"; if (b === "review") { next = "review"; reviewKey = c && state.reviews[c] ? c : null; } }
+  else if (a === "library") next = "library";
+  else if (a === "toolkit") {
+    next = "toolkit";
+    if (b === "observe" || b === "people") { next = "capture"; captureMode = b; personId = b === "people" && state.people.some(p => p.id === c) ? c : null; }
+    else { const lab = Object.keys(LAB_ROUTES).find(x => LAB_ROUTES[x] === b); if (lab) next = lab; }
+  }
+  leaveFor(next); tab = next;
+}
+const scrolls = {}; // last scroll position of each address, restored on Back
+let shownRoute = null, routing = false;
+function syncRoute() {
+  const r = routeOf(), n = (history.state && history.state.n) || 0;
+  if (r === shownRoute && location.hash === "#/" + r) return;
+  if (shownRoute === null || routing) history.replaceState({ n }, "", "#/" + r);
+  else history.pushState({ n: n + 1 }, "", "#/" + r);
+  shownRoute = r;
+}
+function onHash() {
+  if (location.hash === "#/" + shownRoute) return;
+  const back = !!history.state; // entries made by the app carry a state; typed or shortcut addresses don't
+  playerClose(); drawerClose(); ambClose();
+  routing = true;
+  try { applyRoute(location.hash); render(); } finally { routing = false; }
+  window.scrollTo(0, back ? scrolls[shownRoute] || 0 : 0);
+}
+window.addEventListener("popstate", onHash);
+window.addEventListener("hashchange", onHash);
+if ("scrollRestoration" in history) history.scrollRestoration = "manual";
+// Called once every script has loaded (end of sadhana.js).
+function boot() { applyRoute(location.hash); render(); }
 
 // ---------- header ----------
 function renderHeader() {
-  const b = $("#activeBanner");
-  if (!state.startDate) {
-    $("#dayLabel").textContent = "Not started"; $("#streakBadge").textContent = "";
-    const sb = sadhanaBannerHTML();
-    b.hidden = !sb; if (sb) { b.innerHTML = sb; b.dataset.to = "sadhana"; }
-    return;
+  const b = $("#activeBanner"), sb = sadhanaBannerHTML(), badge = $("#streakBadge");
+  if (!state.startDate) { $("#dayLabel").textContent = "Not started"; badge.textContent = ""; }
+  else {
+    const { cycle, day, n } = cycleInfo(), s = streak();
+    $("#dayLabel").innerHTML = n < 1 ? `Starts ${esc(state.startDate)}` : `Day ${day} of ${CYCLE}<span class="wide"> · Cycle ${cycle} · ${esc(phaseFor(day, cycle).name)}</span>`;
+    badge.textContent = `🔥 ${s}`; badge.setAttribute("aria-label", `${s}-day streak`);
   }
-  const { cycle, day, n } = cycleInfo();
-  $("#dayLabel").textContent = n < 1 ? `Starts ${state.startDate}` : `Cycle ${cycle} · Day ${day} of ${CYCLE} · ${phaseFor(day, cycle).name}`;
-  $("#streakBadge").textContent = `🔥 ${streak()}`;
-  if (state.active && !(tab === "capture" && captureMode === "trigger")) {
+  if (state.active && !(tab === "capture" && captureMode === "trigger") && tab !== "reset") {
     b.hidden = false;
-    b.innerHTML = `${TRIGGER_TYPES[state.active.type].emoji} Calm-down timer running · <span id="bannerClock">${fmtClock(Date.now() - state.active.start)}</span> · tap to open`;
+    b.innerHTML = `${(TRIGGER_TYPES[state.active.type] || TRIGGER_TYPES.other).emoji} Guided reset · <span id="bannerClock">${fmtClock(Date.now() - state.active.start)}</span> · tap to open`;
     b.dataset.to = "trigger";
-  } else if (sadhanaBannerHTML()) {
-    b.hidden = false; b.innerHTML = sadhanaBannerHTML(); b.dataset.to = "sadhana";
-  } else b.hidden = true;
+  } else if (sb) { b.hidden = false; b.innerHTML = sb; b.dataset.to = "sadhana"; }
+  else b.hidden = true;
 }
 
-// ---------- TODAY ----------
-let breath = null; // { mode, cycle, step, timer }
-const BREATH_STEPS = [["Inhale", 2000, 0.9], ["Top-up inhale", 1000, 1.0], ["Long exhale", 6000, 0.6]];
-const BREATH_MODES = { sigh3: { label: "3 sighs (~30 s)", cycles: 3 }, min1: { label: "1 minute", cycles: 7 }, min5: { label: "5 minutes", cycles: 33 } };
-
+// ---------- TODAY: the 3-step daily routine ----------
 function renderWelcome() {
   view.innerHTML = `
-    <div class="card">
-      <h2>Welcome</h2>
-      <p>This is your personal system for staying calm under pressure, thinking clearly and reading people well. It runs in 41-day cycles over about six months.</p>
-      <p><b>Each day takes about 6 minutes:</b></p>
-      <ul class="steps">
-        <li><b>Morning (2 min):</b> a breathing drill, one focus for the day and your posture.</li>
-        <li><b>During the day (15 s):</b> tap <b>Capture</b> when you're triggered, when you handle something well, or when you notice something about someone.</li>
-        <li><b>Night (3–4 min):</b> a short log separating what happened from what you assumed.</li>
-        <li><b>Sadhana (any time):</b> a 108-bead japa mala counter, guided pranayama (Nadi Shodhana, Bhramari, Sama Vritti) and a meditation timer. Any practice lights up the day.</li>
-        <li><b>Once a week (5 min):</b> a review that finds your top triggers and plans your calm response.</li>
-      </ul>
-      <p>The <b>Library</b> holds the ideas behind it: a body-language cue checklist, the emotional toolkit and the key books.</p>
-      <p class="hint">Everything is stored only on this device.</p>
-      <button class="btn primary block" data-action="start">Start Day 1 today</button>
+    <div class="card welcome">
+      <h2>Welcome to NeuroLens</h2>
+      <p>A calmer day in three small steps.</p>
+      <ol class="w-steps">
+        <li><b>Morning anchor</b><span>5–10 min of breathing, meditation or mala</span></li>
+        <li><b>One focus</b><span>A single intention to carry through the day</span></li>
+        <li><b>Night wind-down</b><span>A 1-minute breath and one tap</span></li>
+      </ol>
+      <p class="hint">Triggered in between? Tap <b>Reset</b> for a guided 30-second breath. Progress tracks itself and stays on this device.</p>
+      <button class="btn primary block big" data-action="start">Start Day 1 today</button>
     </div>
     ${disclaimer()}`;
+}
+
+// The focus for a day: the one they set, otherwise the phase's suggestion for that day.
+function focusFor(k) {
+  const m = state.days[k] && state.days[k].morning, { n, day, cycle } = cycleInfo(k), list = phaseFor(day, cycle).focuses;
+  return (m && (m.focus || m.focusPick)) || list[(n - 1) % list.length];
 }
 
 function renderToday() {
   if (!state.startDate) return renderWelcome();
   const k = todayKey(), { n, day, cycle } = cycleInfo();
   if (n < 1) { view.innerHTML = `<div class="card"><h2>Your programme starts on ${esc(state.startDate)}</h2></div>`; return; }
-  const d = dayData(k), p = phaseFor(day, cycle);
+  const p = phaseFor(day, cycle), m = (state.days[k] && state.days[k].morning) || {}, night = (state.days[k] && state.days[k].night) || {};
+  const s1 = morningDone(k), s2 = !!m.focus, s3 = nightDone(k), focus = focusFor(k);
   const pr = PRINCIPLES[(n - 1) % PRINCIPLES.length];
-  const yesterdayMissed = n > 1 && dayStatus(addDays(k, -1)) === "missed";
-  const focusIsCustom = d.morning.focus && !p.focuses.includes(d.morning.focus);
-  const showCue = p.stage !== "Internal";
-  const plans = Object.entries(state.plans).filter(([t, v]) => v && TRIGGER_TYPES[t]);
-  let step = 0;
+  const hs = activeHabits(), ticked = hs.filter(h => habitDone(h.id, k)).length;
+  const sd = sadhanaTotals(k, k);
+  const doneBits = [sd.beads && `📿 ${sd.beads} beads`, sd.pMin && `🌬 ${sd.pMin} min`, sd.mMin && `🪷 ${sd.mMin} min`].filter(Boolean).join(" · ");
+  const tick = on => `<span class="st-dot ${on ? "on" : ""}" aria-hidden="true">${on ? "✓" : ""}</span>`;
 
   view.innerHTML = `
-    ${todayHero(k, d, p, day)}
-    ${habitsHomeCard()}
-    ${relHomeCard()}
-    <h3 class="section-h">Your morning practice</h3>
-    ${reviewDue() ? `<div class="card accent-card"><span class="tag">Weekly review due</span>
-      <p>Five minutes to find your top two triggers this week and plan your calm response to each.</p>
-      <button class="btn primary block" data-action="goto" data-tab="review">Do weekly review</button></div>` : ""}
-    ${yesterdayMissed && dayStatus(k) === "future" ? `<div class="card"><span class="tag warn">Never miss twice</span><p>You missed yesterday. That's fine; one miss doesn't break a habit. Just don't let today be the second.</p></div>` : ""}
-
-    <div class="card">
-      <span class="tag">Today's principle</span>
-      <p class="quote" style="margin-top:8px">${esc(pr.text)}</p>
-      <p class="src">${esc(SOURCES[pr.src])}</p>
-    </div>
-
-    <div class="card">
-      <span class="tag">${esc(p.stage)} · ${esc(p.name)}</span>
-      <p style="margin:8px 0 0"><b>This week's drill:</b> ${esc(p.assignment)}</p>
-    </div>
-
-    <div class="card ${d.morning.breath ? "done" : ""}">
-      <h2>${++step} · Physiological sigh ${d.morning.breath ? "✓" : ""}</h2>
-      <p class="hint">Two inhales through the nose (the second a short top-up), then a long, slow exhale through the mouth. Lowers arousal quickly.</p>
-      <div class="breath">
-        <div class="row">${Object.entries(BREATH_MODES).map(([m, v]) =>
-          `<button class="chip ${(breath ? breath.mode : "sigh3") === m ? "selected" : ""}" data-action="breathMode" data-mode="${m}" ${breath && breath.timer ? "disabled" : ""}>${v.label}</button>`).join("")}</div>
-        <div class="circle" id="circle">Ready</div>
-        <div class="count" id="breathCount">&nbsp;</div>
-        <div class="row" style="margin-top:10px">
-          ${breath && breath.timer
-            ? `<button class="btn" data-action="breathStop">Stop</button>`
-            : `<button class="btn primary" data-action="breathStart">${d.morning.breath ? "Do it again" : "Start"}</button>`}
-        </div>
+    ${todayHero(k, [s1, s2, s3])}
+    <section class="card step ${s1 ? "done" : ""}">
+      <div class="st-h">${tick(s1)}<div><small>Step 1 · 5–10 min</small><h2>Morning anchor</h2></div></div>
+      ${s1 && doneBits ? `<p class="hint">Done: ${doneBits}</p>` : ""}
+      <div class="anchor-row">
+        <button class="anchor" data-action="s:anchor" data-m="pranayama"><span aria-hidden="true">🌬</span><b>Pranayama</b><small>${anchorMin("pranayama")} min</small></button>
+        <button class="anchor" data-action="s:anchor" data-m="meditation"><span aria-hidden="true">🪷</span><b>Meditation</b><small>${anchorMin("meditation")} min</small></button>
+        <button class="anchor" data-action="s:anchor" data-m="mala"><span aria-hidden="true">📿</span><b>Mala</b><small>${SET().beadsPerMala} beads</small></button>
       </div>
-      <details class="srcs"><summary>Research</summary>${srcList(["balban2023", "zaccaro2018"])}</details>
-    </div>
+    </section>
 
-    ${sadhanaTodayCard()}
+    <section class="card step ${s2 ? "done" : ""}">
+      <div class="st-h">${tick(s2)}<div><small>Step 2 · Today's one focus</small></div></div>
+      <p class="focus-line">${esc(focus)}</p>
+      <div class="row">${s2 ? "" : `<button class="btn primary" data-action="focusSet">I'll practise this</button>`}<button class="btn" data-action="focusNext">Show another</button></div>
+      ${subFold("tFocus", "Why, and write my own", `
+        <p>${esc(pr.text)}</p><p class="src">${esc(SOURCES[pr.src])}</p>
+        <p><b>This week (${esc(p.name)}):</b> ${esc(p.assignment)}</p>
+        <input type="text" id="customFocus" placeholder="My own focus (optional)" aria-label="My own focus" value="${m.focus && !p.focuses.includes(m.focus) ? esc(m.focus) : ""}">`)}
+    </section>
 
-    <div class="card ${d.morning.focus ? "done" : ""}">
-      <h2>${++step} · Today's one focus ${d.morning.focus ? "✓" : ""}</h2>
-      <p class="hint">Pick one thing to practise all day.</p>
-      ${p.focuses.map((f, i) => `<button class="choice ${d.morning.focus === f ? "selected" : ""}" data-action="focus" data-i="${i}">${esc(f)}</button>`).join("")}
-      <input type="text" id="customFocus" placeholder="Or write your own…" value="${focusIsCustom ? esc(d.morning.focus) : ""}">
-      <details class="srcs"><summary>Make it an if-then plan</summary>
-        <p>Turn your focus into "If ___ happens, then I will ___." Plans phrased this way are far more likely to fire in the moment.</p>${srcList(["gollwitzer1999"])}</details>
-    </div>
+    <section class="card step ${s3 ? "done" : ""}">
+      <div class="st-h">${tick(s3)}<div><small>Step 3 · 1–2 min</small><h2>Night wind-down</h2></div></div>
+      <button class="btn ${!night.breath && new Date().getHours() >= 17 ? "primary" : ""} block" data-action="nightBreath">${night.breath ? "✓ Breath done · again" : "Start 1-minute breath"}</button>
+      <p class="hint" style="margin:14px 0 8px">How was today?</p>
+      ${moodChips(k)}
+      ${subFold("tReflect", "Reflect more (optional)", `
+        ${goodThingsCard(k)}
+        <button class="btn block" data-action="goto" data-tab="night">Why × 3 and full reflection</button>`)}
+    </section>
 
-    ${showCue ? `<div class="card ${d.morning.cue ? "done" : ""}">
-      <h2>${++step} · One cue to watch for ${d.morning.cue ? "✓" : ""}</h2>
-      <p class="hint">Priming your attention on one signal makes you far more likely to spot it.</p>
-      <div class="chips">${CUE_GROUPS.flatMap(g => g.cues).map(c => `<button class="chip ${d.morning.cue === c.id ? "selected" : ""}" data-action="cue" data-id="${c.id}">${esc(c.short)}</button>`).join("")}</div>
-      ${d.morning.cue && CUES[d.morning.cue] ? `<p class="hint" style="margin:10px 0 0">${esc(CUES[d.morning.cue].meaning)}</p>` : ""}
-    </div>` : ""}
-
-    <div class="card ${d.morning.posture ? "done" : ""}">
-      <h2>${++step} · Set your posture ${d.morning.posture ? "✓" : ""}</h2>
-      <p class="hint">Feet flat, shoulders down and relaxed, chest open, hands visible. Hold it for one slow breath. Come back to it whenever a conversation gets tense.</p>
-      <button class="btn ${d.morning.posture ? "" : "primary"} block" data-action="posture">${d.morning.posture ? "Posture set ✓" : "Done, posture set"}</button>
-    </div>
-
-    ${plans.length ? `<div class="card"><h2>Your if-then plans</h2><p class="hint">From your weekly review.</p>
-      <ul class="list">${plans.map(([t, v]) => `<li><span>${TRIGGER_TYPES[t].emoji} ${esc(v)}</span></li>`).join("")}</ul></div>` : ""}
-
-    <div class="card">
-      <h2>Tonight</h2>
-      <p class="hint">${nightDone(k) ? "Night log done ✓" : "Spend 3–4 minutes on the night log before bed."}</p>
-      <button class="btn block" data-action="goto" data-tab="night">Open night log</button>
-    </div>
-    ${disclaimer()}`;
-  if (breath && breath.timer) paintBreath();
+    ${hs.length ? fold("tHabits", `My habits (${ticked}/${hs.length})`, habitsHomeCard()) : ""}
+    ${reviewDue() ? `<button class="btn block" data-action="goto" data-tab="review" style="margin-bottom:12px">Weekly review is ready · 5 min</button>` : ""}
+    ${statStrip()}`;
 }
 
-// ---------- Home header: greeting, a recommended session, quick actions and two tiles ----------
-const ICON = {
-  calm: '<path d="M12 20c0-6 2-10 7-13-1 6-3 10-7 13zM12 20c0-5-2-8-6-10 0 5 2 8 6 10z"/>',
-  breath: '<path d="M3 9h10a3 3 0 1 0-3-3M3 13h15a3 3 0 1 1-3 3M3 17h7"/>',
-  meditate: '<circle cx="12" cy="12" r="3"/><circle cx="12" cy="12" r="7.5"/>',
-  mala: '<circle cx="12" cy="5" r="1.6"/><circle cx="17" cy="7.5" r="1.6"/><circle cx="19" cy="12.5" r="1.6"/><circle cx="7" cy="7.5" r="1.6"/><circle cx="5" cy="12.5" r="1.6"/><circle cx="7.5" cy="17" r="1.6"/><circle cx="16.5" cy="17" r="1.6"/><path d="M12 19v3"/>',
-  night: '<path d="M19 14.5A7.5 7.5 0 0 1 9.5 5 7.5 7.5 0 1 0 19 14.5z"/>',
-  play: '<path d="M8 5.5v13l10.5-6.5z" fill="currentColor" stroke="none"/>',
-};
+// ---------- evening check-in ----------
+const MOODS = { calm: { label: "Calm", emoji: "🙂" }, mixed: { label: "Mixed", emoji: "😐" }, tough: { label: "Tough", emoji: "😣" } };
+// attr "bp" is used inside the breath player, which handles its own clicks.
+function moodChips(k, attr) {
+  const cur = state.days[k] && state.days[k].night && state.days[k].night.mood;
+  return `<div class="moods" role="group" aria-label="How was today?">${Object.entries(MOODS).map(([v, x]) =>
+    `<button class="mood ${cur === v ? "selected" : ""}" ${attr === "bp" ? `data-bp="mood"` : `data-action="mood" data-k="${k}"`} data-v="${v}" aria-pressed="${cur === v}"><span aria-hidden="true">${x.emoji}</span>${x.label}</button>`).join("")}</div>`;
+}
+function setMood(k, v) { const d = dayData(k); d.night = { ...(d.night || {}), mood: v, moodAt: Date.now() }; save(); }
+
+// ---------- automatic scores ----------
+// Recovery, 0-100: back to calm within 10 minutes scores 100, falling evenly to 0 at 60 minutes.
+const recoveryPts = min => Math.max(0, Math.min(100, 100 - (min - 10) * 2));
+function recoveryScore(to = todayKey(), days = 7) {
+  const v = avg(state.triggers.filter(inRange(addDays(to, -(days - 1)), to)).filter(t => t.minutes != null).map(t => recoveryPts(t.minutes)));
+  return v == null ? null : Math.round(v);
+}
+// Calm score for one day, 0-100, from what was done: morning anchor 50, night wind-down 20,
+// recovery 30 (in full when nothing set you off). A day with no activity scores 0.
+function dayCalm(k) {
+  if (!practisedOn(k)) return 0;
+  const rec = recoveryScore(k, 1);
+  return Math.round((morningDone(k) ? 50 : 0) + (nightDone(k) ? 20 : 0) + 0.3 * (rec == null ? 100 : rec));
+}
+// Average over the days since the programme started. Today only counts once something is done.
+function calmOver(from, to) {
+  if (!state.startDate) return null;
+  const tk = todayKey(), out = [];
+  for (let k = from < state.startDate ? state.startDate : from; k <= to && k <= tk; k = addDays(k, 1)) if (k < tk || practisedOn(k)) out.push(dayCalm(k));
+  return avg(out);
+}
+function statStrip() {
+  const k = todayKey(), calm = calmOver(addDays(k, -6), k), rec = recoveryScore();
+  return `<button class="stats3" data-action="goto" data-tab="progress" aria-label="Open Insights">
+    <span><b>${calm == null ? "–" : Math.round(calm)}</b>Calm score</span><span class="hot"><b>${streak()}</b>Day streak</span><span><b>${rec == null ? "–" : rec}</b>Recovery</span></button>`;
+}
+
+// ---------- Today header: the one thing to do next ----------
+const ICON = { play: '<path d="M8 5.5v13l10.5-6.5z" fill="currentColor" stroke="none"/>' };
 const svgI = (n) => `<svg viewBox="0 0 24 24" aria-hidden="true">${ICON[n]}</svg>`;
 const LOTUS = `<svg class="lotus" viewBox="0 0 120 80" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
   <path d="M60 70C52 58 50 44 60 22c10 22 8 36 0 48z"/><path d="M60 70C46 66 36 54 34 36c14 4 22 16 26 34z"/><path d="M60 70c14-4 24-16 26-34-14 4-22 16-26 34z"/>
   <path d="M60 70C42 72 26 64 18 50c16-2 30 6 42 20z"/><path d="M60 70c18 2 34-6 42-20-16-2-30 6-42 20z"/></g></svg>`;
-// Calm score for one night: the average of its 1-5 ratings, as 0-100.
-function nightCalm(k) {
-  const n = state.days[k] && state.days[k].night;
-  const v = n && n.scores ? avg(Object.values(n.scores).filter(Boolean)) : null;
-  return v == null ? null : Math.round(((v - 1) / 4) * 100);
-}
-function calmOver(from, to) {
-  const out = [];
-  for (let k = from; k <= to; k = addDays(k, 1)) { const c = nightCalm(k); if (c != null) out.push(c); }
-  return avg(out);
-}
-function todayHero(k, d, p, day) {
-  const sd = sadhanaTotals(k, k);
-  const rec = !d.morning.breath ? { title: "Release Tension", text: "Two inhales, one long exhale. Lowers arousal in about a minute.", meta: ["1 min", "Breathing"], act: `data-action="heroBreath"` }
-    : !sd.list.length ? { title: "Inner Calm", text: "Sit, soften and follow the breath. One bowl to begin, three to end.", meta: [`${SET().medMin} min`, "Meditation"], act: `data-action="s:medGo"` }
-    : new Date().getHours() >= 18 && !nightDone(k) ? { title: "Close the Day", text: "Separate what happened from what you assumed, then rest.", meta: ["4 min", "Night log"], act: `data-action="goto" data-tab="night"` }
-    : { title: "Hum it Down", text: "Bhramari: a long, low hum on each exhale to settle the nerves.", meta: ["5 rounds", "Breathing"], act: `data-action="s:bhramari"` };
-  const strip = [-2, -1, 0, 1, 2].map(o => {
-    const dk = addDays(k, o), dn = day + o;
-    if (dn < 1 || dn > CYCLE) return `<div class="day ghost"><b></b>&nbsp;</div>`;
-    const st = o < 0 ? dayStatus(dk) : o === 0 ? "" : "";
-    return `<div class="day ${o === 0 ? "today" : ""} ${st === "full" || st === "partial" ? "done" : ""} ${Math.abs(o) === 2 ? "fade" : ""}"><b>${dn}</b>${o === 0 ? "Today" : "Day"}</div>`;
-  }).join("");
-  // Last 7 nights' calm, oldest first; today is the lit bar.
-  const nights = Array.from({ length: 7 }, (_, i) => addDays(k, i - 6));
-  const vals = nights.map(nightCalm), have = vals.filter(v => v != null);
-  const calm = have.length ? Math.round(avg(have)) : null;
-  const wk = state.triggers.filter(t => diffDays(t.date, k) < 7 && t.minutes != null);
-  const recov = avg(wk.map(t => t.minutes));
-  return `
-    <section class="home-top">
+function todayHero(k, steps) {
+  const d = state.days[k] || {}, evening = new Date().getHours() >= 18;
+  const rec = evening && !steps[2] ? { title: "Close the Day", text: "One slow minute, then one tap.", meta: "1 min · Calming breath", act: `data-action="nightBreath"` }
+    : !d.sighs && !steps[0] ? { title: "Release Tension", text: "Two inhales, one long exhale.", meta: "30 s · Physiological sigh", act: `data-action="heroBreath"` }
+    : !steps[0] ? { title: "Inner Calm", text: "Sit, soften and follow the breath.", meta: `${anchorMin("meditation")} min · Meditation`, act: `data-action="s:anchor" data-m="meditation"` }
+    : { title: "Release Tension", text: "A short breath, any time you need one.", meta: "30 s · Physiological sigh", act: `data-action="heroBreath"` };
+  const n = steps.filter(Boolean).length;
+  const missed = dayNumber() > 1 && dayStatus(addDays(k, -1)) === "missed" && !n;
+  return `<section class="home-top">
       <div class="glow"></div>
-      <div class="ht-bar"><div class="ht-brand"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l1.6 6.1L19 4.9l-3.2 5.4L22 12l-6.2 1.7 3.2 5.4-5.4-3.2L12 22l-1.6-6.1L5 19.1l3.2-5.4L2 12l6.2-1.7L5 4.9l5.4 3.2z"/></svg>NeuroLens</div>
-        <div class="top-right">${ambBtnHTML()}<span class="pchip">🔥 ${streak()}</span></div></div>
-      <div class="days">${strip}</div>
-      <div class="orb">${LOTUS}</div>
-      <div class="rec">
-        <small>Recommended now · ${esc(p.name)}</small>
-        <h2>${rec.title}</h2>
-        <p>${rec.text}</p>
-        <div class="meta"><span>▷ ${rec.meta[0]}</span><span>${rec.meta[1]}</span></div>
-        <button class="play" ${rec.act}>${svgI("play")} Play now</button>
-      </div>
-    </section>
-    <div class="card calm-card" data-action="goto" data-tab="progress">
-      <div class="card-h"><span class="ic">◷</span>Calm score · last 7 nights</div>
-      <div class="forecast"><div class="big">${calm == null ? "–" : calm + "%"}</div>
-        <div class="bars">${nights.map((nk, i) => `<div><i class="${i === 6 ? "on" : ""}" style="height:${8 + (vals[i] == null ? 0 : vals[i] * 0.4)}px"></i>${"SMTWTFS"[parseKey(nk).getDay()]}</div>`).join("")}</div></div>
-      ${calm == null ? `<p class="hint" style="margin:8px 0 0">Fill in tonight's night log to start your score.</p>` : ""}
-    </div>
-    <div class="stats3">
-      <div><b>${recov == null ? "–" : fmtMin(recov)}</b><span>Avg recovery</span></div>
-      <div><b>${triggersOn(k).length}</b><span>Triggers today</span></div>
-      <div class="hot"><b>${streak()}</b><span>Day streak</span></div>
-    </div>
-    <button class="btn block lib-link" data-action="goto" data-tab="library">📖 Library: ideas, cues &amp; books</button>`;
-}
-
-function breathRun() {
-  const total = BREATH_MODES[breath.mode].cycles;
-  if (breath.cycle >= total) { breathFinish(); return; }
-  const [label, ms, scale] = BREATH_STEPS[breath.step];
-  breath.label = label; breath.ms = ms; breath.scale = scale;
-  paintBreath();
-  breath.timer = setTimeout(() => {
-    breath.step++;
-    if (breath.step >= BREATH_STEPS.length) { breath.step = 0; breath.cycle++; }
-    breathRun();
-  }, ms);
-}
-function paintBreath() {
-  const c = $("#circle"); if (!c || breath.ms == null) return;
-  void c.offsetWidth; // flush layout so a freshly rendered circle still animates
-  c.style.transitionDuration = breath.ms + "ms";
-  c.style.transform = `scale(${breath.scale})`;
-  c.textContent = breath.label;
-  $("#breathCount").textContent = `Cycle ${breath.cycle + 1} of ${BREATH_MODES[breath.mode].cycles}`;
-}
-function breathStop() { if (breath && breath.timer) clearTimeout(breath.timer); if (breath) breath.timer = null; }
-function breathFinish() {
-  breathStop();
-  dayData(todayKey()).morning.breath = true; save();
-  if (navigator.vibrate) navigator.vibrate(200);
-  toast("Breathing done");
-  render();
+      <div class="ht-prog" role="img" aria-label="${n} of 3 steps done today">${steps.map(s => `<i class="${s ? "on" : ""}"></i>`).join("")}<span>${n === 3 ? "All done today" : `${n} of 3 today`}</span></div>
+      <div class="hero-row">${LOTUS}<div class="rec">
+        <h2>${rec.title}</h2><p>${rec.text}</p><div class="meta">${rec.meta}</div></div></div>
+      <button class="play" ${rec.act}>${svgI("play")} Play now</button>
+      ${missed ? `<p class="ht-note">Missed yesterday? That's fine. Just don't miss twice.</p>` : ""}
+    </section>`;
 }
 
 // ---------- CAPTURE ----------
+// Guided step-by-step reset, plus Observe and People (both opened from the Toolkit).
 function renderCapture() {
-  if (!state.startDate) { view.innerHTML = notStarted(); return; }
-  const seg = `<div class="seg">${[["trigger", "⚡ Trigger"], ["observe", "👁 Observe"], ["people", "👥 People"]].map(([m, l]) =>
-    `<button class="${captureMode === m ? "active" : ""}" data-action="mode" data-m="${m}">${l}</button>`).join("")}</div>`;
-  let body;
-  if (captureMode === "observe") body = observeHTML();
-  else if (captureMode === "people") body = personId ? personHTML() : peopleHTML();
-  else body = triggerHTML();
-  view.innerHTML = seg + body;
+  if (captureMode === "trigger") { view.innerHTML = `<button class="btn back" data-action="goto" data-tab="reset">‹ Reset</button>` + triggerHTML(); return; }
+  const back = `<button class="btn back" data-action="goto" data-tab="toolkit">‹ Insights</button>`;
+  if (!state.startDate) { view.innerHTML = back + notStarted(); return; }
+  if (captureMode === "people" && personId) { view.innerHTML = personHTML(); return; }
+  view.innerHTML = back + `<div class="seg">${[["observe", "👁 Observe"], ["people", "👥 People"]].map(([m, l]) =>
+    `<button class="${captureMode === m ? "active" : ""}" data-action="mode" data-m="${m}">${l}</button>`).join("")}</div>` + (captureMode === "people" ? peopleHTML() : observeHTML());
 }
 
 function triggerHTML() {
-  const a = state.active, k = todayKey();
-  if (a) {
-    const t = TRIGGER_TYPES[a.type], plan = state.plans[a.type];
+  const a = state.active;
+    const t = TRIGGER_TYPES[a.type] || TRIGGER_TYPES.other, plan = state.plans[a.type];
     return `
       <div class="card">
         <span class="tag warn">${t.emoji} ${esc(t.label)}</span>
@@ -433,43 +399,6 @@ function triggerHTML() {
       ${emoReplayHTML(a)}
       <button class="btn calm-btn block" data-action="calm">I'm back to calm</button>
       <p style="text-align:center"><button class="btn" data-action="cancelActive" style="margin-top:10px">Logged by mistake, discard</button></p>`;
-  }
-  const today = triggersOn(k), winsToday = state.wins.filter(w => w.date === k);
-  return `
-    <div class="card">
-      <h2>Feeling triggered?</h2>
-      <p class="hint">Tap the moment you notice it. The app guides you and times how long you take to return to calm.</p>
-      <div class="trigger-grid">
-        ${Object.entries(TRIGGER_TYPES).map(([key, t]) => `<button class="trigger-btn" data-action="trigger" data-type="${key}"><span class="em">${t.emoji}</span>${esc(t.label)}</button>`).join("")}
-      </div>
-    </div>
-    <div class="card">
-      <h2>Before it happens</h2>
-      <p class="hint">Prepare a hard conversation, or sort a delay before you chase it.</p>
-      <div class="row"><button class="btn" data-action="t:open" style="flex:1">💬 Say it well</button><button class="btn" data-action="p:new0" style="flex:1">⏱ Sort a delay</button></div>
-    </div>
-    <div class="card">
-      <h2>Handled something well?</h2>
-      <p class="hint">One tap. Noticing your wins strengthens the new habit.</p>
-      <div class="win-grid">${Object.entries(WINS).map(([key, w]) => `<button class="win-btn" data-action="win" data-w="${key}"><span>${w.emoji}</span>${esc(w.label)}</button>`).join("")}</div>
-      <p class="hint" style="margin:10px 0 0">Wins today: <b>${winsToday.length}</b>${winsToday.length ? ` · <button class="linkbtn" data-action="undoWin">undo last</button>` : ""}</p>
-    </div>
-    <div class="card">
-      <h2>Log a trigger afterwards</h2>
-      <p class="hint">Forgot to tap in the moment? Add it with your best estimate.</p>
-      <div class="row">
-        <select id="pastType" class="btn">${Object.entries(TRIGGER_TYPES).map(([key, t]) => `<option value="${key}">${esc(t.label)}</option>`).join("")}</select>
-        <input type="text" id="pastMin" inputmode="decimal" placeholder="Minutes to calm" style="width:150px">
-      </div>
-      <input type="text" id="pastNote" placeholder="What happened? (optional)" style="margin-top:8px">
-      <button class="btn block" style="margin-top:8px" data-action="logPast">Add</button>
-    </div>
-    <div class="card">
-      <h2>Triggers today (${today.length})</h2>
-      ${today.length ? `<ul class="list">${today.slice().reverse().map(t => `
-        <li><span>${TRIGGER_TYPES[t.type].emoji} ${esc(t.note || TRIGGER_TYPES[t.type].label)}${t.emotions && t.emotions.length ? ` <span class="src">· ${esc(t.emotions.join(", "))}</span>` : ""}</span>
-        <span class="nowrap"><b>${fmtMin(t.minutes)}</b> <button class="x" data-action="delTrigger" data-id="${t.id}" aria-label="Delete">×</button></span></li>`).join("")}</ul>` : `<p class="hint">Nothing logged yet today.</p>`}
-    </div>`;
 }
 
 function observeHTML() {
@@ -487,13 +416,13 @@ function observeHTML() {
           <option value="__new">+ New person…</option>
         </select>
         <input type="text" id="o_newName" placeholder="Their name" style="margin-top:6px" hidden></label>
-      <label class="field"><span>Situation</span><input type="text" id="o_context" placeholder="e.g. team meeting about the deadline"></label>
+      <label class="field"><span>Situation</span><input type="text" id="o_context" placeholder="e.g. team meeting"></label>
       <label class="field"><span>Compared with their normal</span>
         <div class="chips" data-group="baseline">${["Change from their normal", "Normal for them", "Don't know their normal yet"].map(v =>
           `<button class="chip" data-action="obsPick" data-v="${esc(v)}">${esc(v)}</button>`).join("")}</div></label>
       <label class="field"><span>Cues you noticed</span><small>Tap all that apply. Look for clusters, not single cues.</small></label>
-      ${CUE_GROUPS.map(g => `<div class="cue-group"><small>${esc(g.area)}</small><div class="chips">${g.cues.map(c =>
-        `<button class="chip" data-action="obsCue" data-id="${c.id}" title="${esc(c.meaning)}">${esc(c.short)}</button>`).join("")}</div></div>`).join("")}
+      ${CUE_GROUPS.map(g => `<details class="cue-group"><summary>${esc(g.area)} <span class="src">${g.cues.length} cues</span><b class="cue-n"></b></summary><div class="chips">${g.cues.map(c =>
+        `<button class="chip" data-action="obsCue" data-id="${c.id}" aria-pressed="false" title="${esc(c.meaning)}">${esc(c.short)}</button>`).join("")}</div></details>`).join("")}
       <label class="field" style="margin-top:12px"><span>What you saw or heard (facts only)</span>
         <textarea id="o_fact" placeholder="What a camera would have recorded"></textarea></label>
       <label class="field"><span>Two possible meanings</span>
@@ -534,8 +463,8 @@ function peopleHTML() {
     </div>
     <div class="card">
       <h2>Add a person</h2>
-      <input type="text" id="p_name" placeholder="Name" style="margin-bottom:6px">
-      <input type="text" id="p_rel" placeholder="Relationship (e.g. manager, partner, colleague)">
+      <input type="text" id="p_name" placeholder="Name" aria-label="Name" style="margin-bottom:6px">
+      <input type="text" id="p_rel" placeholder="Relationship, e.g. manager" aria-label="Relationship">
       <button class="btn block" style="margin-top:8px" data-action="addPerson">Add</button>
     </div>`;
 }
@@ -549,7 +478,7 @@ function personHTML() {
   const topCues = Object.entries(cueCount).sort((a, b) => b[1] - a[1]).slice(0, 4);
   const acc = readAccuracy(obs);
   return `
-    <button class="btn" data-action="closePerson" style="margin-bottom:12px">‹ All people</button>
+    <button class="btn back" data-action="closePerson">‹ All people</button>
     <div class="card">
       <h2>${esc(p.name)}</h2>
       ${p.rel ? `<p class="hint">${esc(p.rel)}</p>` : ""}
@@ -576,63 +505,49 @@ function personHTML() {
     <p style="text-align:center"><button class="btn" data-action="delPerson" style="color:var(--warn)">Remove ${esc(p.name)}</button></p>`;
 }
 
-// ---------- NIGHT ----------
+// ---------- FULL REFLECTION (optional, opened from the Night wind-down) ----------
 let nightPicks = { scores: {} };
+const anchors = (lo = "1 = Rarely", hi = "5 = Consistently") => `<div class="anchors"><span>${lo}</span><span>${hi}</span></div>`;
 function renderNight() {
   if (!state.startDate) { view.innerHTML = notStarted(); return; }
   const k = nightDate || todayKey();
   const n = (state.days[k] && state.days[k].night) || {};
   nightPicks = { scores: { ...(n.scores || {}) }, handled: n.handled || null, driver: n.driver || null };
-  const trig = triggersOn(k), wins = state.wins.filter(w => w.date === k), obs = state.observations.filter(o => o.date === k);
+  const trig = triggersOn(k), obs = state.observations.filter(o => o.date === k);
   const pick = (g, v) => `<button type="button" class="chip ${nightPicks[g] === v ? "selected" : ""}" data-action="pick" data-g="${g}" data-v="${esc(v)}">${esc(v)}</button>`;
   view.innerHTML = `
+    <button class="btn back" data-action="goto" data-tab="today">‹ Today</button>
     <div class="card">
-      <div class="row" style="justify-content:space-between">
-        <h2 style="margin:0">Night log ${nightDone(k) ? "✓" : ""}</h2>
-        <input type="date" id="nightDate" value="${k}" min="${state.startDate}" max="${todayKey()}" style="width:auto">
+      <div class="row" style="justify-content:space-between;flex-wrap:nowrap">
+        <h2 style="margin:0">Reflection</h2>
+        <input type="date" id="nightDate" aria-label="Date" value="${k}" min="${state.startDate}" max="${todayKey()}" style="width:auto">
       </div>
-      <p class="hint" style="margin:8px 0 0">${trig.length} trigger(s)${trig.length ? `, average recovery ${fmtMin(avg(trig.map(t => t.minutes)))}` : ""} · ${wins.length} win(s) · ${obs.length} observation(s)</p>
+      <p class="hint" style="margin:8px 0 12px">Everything here is optional. Open only what helps tonight.</p>
+      ${moodChips(k)}
     </div>
+    ${fold("nWhy", "Why × 3", `
+      <label class="field"><span>One moment your emotions spiked</span><textarea id="f_spike">${esc(n.spike)}</textarea></label>
+      ${trig.length ? `<p class="src">Logged today: ${trig.map(t => esc(t.note || (TRIGGER_TYPES[t.type] || TRIGGER_TYPES.other).label)).join(", ")}</p>` : ""}
+      <div class="field"><span>How I handled it</span><div class="chips">${["Calmly", "Partly", "Reacted"].map(v => pick("handled", v)).join("")}</div></div>
+      <p class="hint">Why did it bother me? Why does that matter? And why does that?</p>
+      ${[1, 2, 3].map(i => `<input type="text" id="f_why${i}" value="${esc(n["why" + i])}" placeholder="Why ${i}" aria-label="Why ${i}" style="margin-bottom:6px">`).join("")}
+      <div class="field" style="margin-top:8px"><span>The core driver was mostly</span><div class="chips">${DRIVERS.map(v => pick("driver", v)).join("")}</div></div>`)}
+    ${fold("nGood", "Three good things", goodThingsCard(k))}
+    ${fold("nObs", "Someone I observed", `
+      ${obs.length ? `<p class="src">From Observe: ${obs.map(o => esc(personName(o) + (o.fact ? ": " + o.fact : ""))).join(" · ")}</p>` : ""}
+      <label class="field"><span>What happened (facts only)</span><textarea id="f_fact">${esc(n.fact)}</textarea></label>
+      <label class="field"><span>My first read</span><small>Your fast gut assumption about what it meant.</small><textarea id="f_assumption">${esc(n.assumption)}</textarea></label>
+      <div class="field"><span>Two other explanations</span><small>Especially innocent ones.</small>
+        <input type="text" id="f_alt1" value="${esc(n.alt1)}" placeholder="1." aria-label="Explanation 1" style="margin-bottom:6px">
+        <input type="text" id="f_alt2" value="${esc(n.alt2)}" placeholder="2." aria-label="Explanation 2"></div>
+      <details class="srcs"><summary>Why this works</summary>${srcList(["kahneman2011", "decastro2002", "ross1977"])}</details>`)}
+    ${fold("nRenew", "Body, mind, heart, spirit", renewNightCard(k))}
+    ${fold("nRate", "Rate today", `<p class="hint">Not needed for your scores; useful if you like tracking your own view.</p>
+      ${EQ_SCORES.map(s => `<div class="field"><span>${esc(s.label)}</span><small>${esc(s.q)}</small>
+        <div class="score" role="group" aria-label="${esc(s.label)}, 1 = Rarely to 5 = Consistently">${[1, 2, 3, 4, 5].map(v => `<button type="button" class="${nightPicks.scores[s.key] === v ? "selected" : ""}" data-action="score" data-key="${s.key}" data-v="${v}">${v}</button>`).join("")}</div>${anchors()}</div>`).join("")}`)}
     <div class="card">
-      <h2>1 · Someone you observed</h2>
-      <p class="hint">One behaviour or gesture you noticed in someone else today.</p>
-      ${obs.length ? `<p class="src">From your Observe log: ${obs.map(o => esc(personName(o) + (o.fact ? ": " + o.fact : ""))).join(" · ")}</p>` : ""}
-      <label class="field"><span>What happened (facts only)</span><small>What a camera would have recorded. No interpretation.</small>
-        <textarea id="f_fact">${esc(n.fact)}</textarea></label>
-      <label class="field"><span>My first read (System 1)</span><small>Your fast gut assumption about what it meant.</small>
-        <textarea id="f_assumption">${esc(n.assumption)}</textarea></label>
-      <label class="field"><span>The evidence and two other explanations (System 2)</span><small>Especially innocent ones. Assuming bad intent fuels anger.</small>
-        <input type="text" id="f_alt1" value="${esc(n.alt1)}" placeholder="1." style="margin-bottom:6px">
-        <input type="text" id="f_alt2" value="${esc(n.alt2)}" placeholder="2."></label>
-      <details class="srcs"><summary>Why this works</summary>${srcList(["kahneman2011", "decastro2002", "ross1977"])}</details>
-    </div>
-    <div class="card">
-      <h2>2 · Your emotional moment</h2>
-      <p class="hint">One moment your emotions spiked${trig.length ? ` (you logged: ${trig.map(t => esc(t.note || TRIGGER_TYPES[t.type].label)).join(", ")})` : ""}.</p>
-      <label class="field"><span>What happened</span><textarea id="f_spike">${esc(n.spike)}</textarea></label>
-      <label class="field"><span>How I handled it</span><div class="chips">${["Calmly", "Partly", "Reacted"].map(v => pick("handled", v)).join("")}</div></label>
-      <details class="acc-inline" ${n.why1 ? "open" : ""}><summary><b>Go deeper: Why × 3</b> <span class="src">(optional, 1 min)</span></summary>
-        <p class="hint">Why did it bother me? And why does that matter? And why does that? Stop at the core driver.</p>
-        <input type="text" id="f_why1" value="${esc(n.why1)}" placeholder="Why 1" style="margin-bottom:6px">
-        <input type="text" id="f_why2" value="${esc(n.why2)}" placeholder="Why 2" style="margin-bottom:6px">
-        <input type="text" id="f_why3" value="${esc(n.why3)}" placeholder="Why 3">
-        <p class="hint" style="margin:10px 0 6px">The core driver was mostly:</p>
-        <div class="chips">${DRIVERS.map(v => pick("driver", v)).join("")}</div>
-      </details>
-    </div>
-    <div class="card">
-      <h2>3 · Rate today (1–5)</h2>
-      ${EQ_SCORES.map(s => `
-        <label class="field"><span>${esc(s.label)}</span><small>${esc(s.q)}</small>
-          <div class="score">${[1, 2, 3, 4, 5].map(v => `<button type="button" class="${nightPicks.scores[s.key] === v ? "selected" : ""}" data-action="score" data-key="${s.key}" data-v="${v}">${v}</button>`).join("")}</div>
-        </label>`).join("")}
-    </div>
-    ${goodThingsCard(k)}
-    ${renewNightCard(k)}
-    <div class="card">
-      <label class="field"><span>4 · One insight or lesson</span><small>About yourself or someone else. One line is enough.</small>
-        <textarea id="f_insight">${esc(n.insight)}</textarea></label>
-      <button class="btn primary block" data-action="saveNight">Save night log</button>
+      <label class="field"><span>One insight (optional)</span><textarea id="f_insight">${esc(n.insight)}</textarea></label>
+      <button class="btn primary block" data-action="saveNight">Save reflection</button>
       <details class="srcs"><summary>Research</summary>${srcList(["pennebaker1997"])}</details>
     </div>`;
 }
@@ -642,6 +557,7 @@ function renderLibrary() {
   const n = state.startDate ? dayNumber() : 0;
   const cur = n > 0 ? journeyStage(n) : null;
   view.innerHTML = `
+    <button class="btn back" data-action="back">‹ Back</button>
     <div class="card">
       <h2>Library</h2>
       <p class="hint" style="margin:0">Your music, and the ideas behind every part of the app, in one place.</p>
@@ -649,7 +565,7 @@ function renderLibrary() {
     ${musicLibHTML()}
     <details class="card acc" open><summary>How the system works</summary>
       ${LAYERS.map(l => `<p><b>${esc(l.name)}.</b> ${esc(l.text)}</p>`).join("")}
-      <p><b>The daily loop.</b> Morning: breathe, choose one focus, set posture. During the day: capture triggers, wins and observations in seconds. Night: separate fact from story and rate yourself. Weekly: find patterns and plan responses.</p>
+      <p><b>The daily loop.</b> Morning: one anchor practice and one focus. During the day: tap Reset when something sets you off. Night: a 1-minute breath and one tap. Weekly: find patterns and plan responses.</p>
     </details>
     <details class="card acc"><summary>Your 6-month journey</summary>
       ${JOURNEY.map(j => `<div class="stage ${cur === j ? "current" : ""}"><b>Days ${j.from}–${j.to === PROGRAMME_DAYS ? "180" : j.to}: ${esc(j.name)}</b>${cur === j ? ` <span class="tag">You are here</span>` : ""}<p>${esc(j.text)}</p></div>`).join("")}
@@ -692,17 +608,16 @@ function renderLibrary() {
     ${disclaimer()}`;
 }
 
-// ---------- PROGRESS ----------
-function insightsTop(tk, cycleTrig) {
+// ---------- INSIGHTS ----------
+const insSeg = on => `<div class="page-h"><h1>Insights</h1></div><div class="seg">${[["progress", "Progress"], ["toolkit", "Toolkit"]].map(([t, l]) =>
+  `<button class="${on === t ? "active" : ""}" data-action="goto" data-tab="${t}" ${on === t ? 'aria-current="page"' : ""}>${l}</button>`).join("")}</div>`;
+
+function insightsTop(tk) {
   const now = calmOver(addDays(tk, -6), tk), prev = calmOver(addDays(tk, -13), addDays(tk, -7));
-  const v = now == null ? 0 : Math.round(now), ch = now != null && prev ? Math.round(((now - prev) / prev) * 100) : null;
+  const v = now == null ? 0 : Math.round(now), ch = now != null && prev != null ? v - Math.round(prev) : null, rec = recoveryScore();
   // Arc from 180° to 0°, radius 135, centred at (165,170).
   const ang = Math.PI * (1 - v / 100), x = 165 + 135 * Math.cos(ang), y = 170 - 135 * Math.sin(ang);
-  const mins = cycleTrig.map(t => t.minutes).filter(m => m != null), a = avg(mins);
-  const lo = mins.length ? Math.min(...mins) : null, hi = mins.length ? Math.max(...mins) : null;
-  const pos = mins.length && hi > lo ? ((a - lo) / (hi - lo)) * 100 : 50;
   return `
-    <div class="ins-h"><h1>Insights</h1><button class="pchip" data-action="goto" data-tab="library">📖 Library</button></div>
     <div class="gauge">
       <svg viewBox="0 0 330 180" aria-hidden="true">
         <defs><linearGradient id="ga" x1="0" x2="1"><stop offset="0" stop-color="#7a3414"/><stop offset=".55" stop-color="#ff7a2f"/><stop offset="1" stop-color="#ffd2a8"/></linearGradient></defs>
@@ -710,121 +625,109 @@ function insightsTop(tk, cycleTrig) {
         ${v ? `<path d="M30 170 A135 135 0 0 1 ${x.toFixed(1)} ${y.toFixed(1)}" fill="none" stroke="url(#ga)" stroke-width="30" stroke-linecap="round"/>
         <circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="12" fill="#fff"/>` : ""}
       </svg>
-      <div class="gscore"><b>${now == null ? "–" : v}<span>/100</span></b><br>${ch != null ? `<span class="trend">${ch >= 0 ? "↗" : "↘"} ${Math.abs(ch)}% from last week</span>` : ""}</div>
+      <div class="gscore"><b>${now == null ? "–" : v}<span>/100</span></b><br>${ch ? `<span class="trend">${ch > 0 ? "↗ +" : "↘ −"}${Math.abs(ch)} points from last week</span>` : ""}</div>
     </div>
-    <div class="ins-copy"><h3>Your calm score</h3><p>${now == null ? "Rate your Patience, Voice and Recovery in the night log; your score appears here." : "From your last 7 night logs (Patience, Voice and Recovery ratings)."}</p></div>
-    ${mins.length ? `<div class="card">
-      <div class="rec2"><div>Average recovery<b>${Math.round(a)} <em>min</em></b></div><div style="text-align:right">This cycle<b class="sm">${mins.length} trigger${mins.length > 1 ? "s" : ""}</b></div></div>
-      <div class="slider"><span class="knob" style="left:${pos}%">${Math.round(a)}</span></div>
-      <div class="rec2"><span>Fastest ${lo} ↓</span><span>Slowest ${hi} ↑</span></div>
-    </div>` : ""}`;
+    <div class="ins-copy"><h3>Calm score · last 7 days</h3><p>${now == null ? "Do one practice and your score appears here." : "Tracked from what you do. Nothing to rate."}</p></div>
+    <div class="stats" style="margin-bottom:12px">
+      <div class="stat"><b>${streak()}</b><span>Day streak</span></div>
+      <div class="stat"><b>${rec == null ? "–" : rec}</b><span>Recovery score</span></div>
+      <div class="stat"><b>${state.triggers.filter(inRange(addDays(tk, -6), tk)).length}</b><span>Handled, 7 days</span></div>
+    </div>
+    ${fold("iHow", "How scores are worked out", `
+      <p><b>Calm score.</b> Each day earns up to 100: morning anchor 50, night wind-down 20, and recovery 30 (in full if nothing set you off). The score is the average of the last 7 days; a day with no practice counts as 0.</p>
+      <p><b>Recovery.</b> Every reset is timed. Back to calm within 10 minutes scores 100, falling to 0 at 60 minutes. The score is the average of the last 7 days.</p>
+      <p><b>Streak.</b> Any practice, reset or night check-in keeps it going.</p>`)}`;
 }
+
 function renderProgress() {
-  if (!state.startDate) { view.innerHTML = notStarted() + dataCard(); return; }
+  if (!state.startDate) { view.innerHTML = insSeg("progress") + notStarted(); return; }
   const { cycle, n } = cycleInfo();
   const cStart = cycleStartKey(), tk = todayKey();
-  const keys = Array.from({ length: CYCLE }, (_, i) => addDays(cStart, i));
-  const cEnd = keys[CYCLE - 1];
+  const keys = Array.from({ length: CYCLE }, (_, i) => addDays(cStart, i)), cEnd = keys[CYCLE - 1];
   const statuses = keys.map(dayStatus);
-  const completed = statuses.filter(s => s === "full" || s === "partial").length;
-  const full = statuses.filter(s => s === "full").length;
+  const completed = statuses.filter(s => s === "full" || s === "partial").length, full = statuses.filter(s => s === "full").length;
   const stage = journeyStage(n);
-  const month = Math.min(6, Math.ceil(n / 30.5));
-
   const recByDay = keys.map(k => avg(triggersOn(k).map(t => t.minutes)));
   const cycleTrig = state.triggers.filter(inRange(cStart, cEnd));
   const firstWeek = avg(cycleTrig.filter(t => diffDays(cStart, t.date) < 7).map(t => t.minutes));
   const last7 = avg(cycleTrig.filter(t => diffDays(t.date, tk) < 7).map(t => t.minutes));
-  const counts = Object.keys(TRIGGER_TYPES).map(k => [k, cycleTrig.filter(t => t.type === k).length]);
-  const maxC = Math.max(1, ...counts.map(c => c[1]));
+  const counts = Object.keys(TRIGGER_TYPES).map(k => [k, cycleTrig.filter(t => t.type === k).length]), maxC = Math.max(1, ...counts.map(c => c[1]));
   const cycleWins = state.wins.filter(inRange(cStart, cEnd));
-  const winCounts = Object.keys(WINS).map(k => [k, cycleWins.filter(w => w.type === k).length]);
-  const maxW = Math.max(1, ...winCounts.map(c => c[1]));
-  const acc = readAccuracy(state.observations);
-  const cycleObs = state.observations.filter(inRange(cStart, cEnd));
-
+  const winCounts = Object.keys(WINS).map(k => [k, cycleWins.filter(w => w.type === k).length]), maxW = Math.max(1, ...winCounts.map(c => c[1]));
   const weeks = Array.from({ length: 6 }, (_, w) => {
     const wk = keys.slice(w * 7, w * 7 + 7).map(k => state.days[k] && state.days[k].night).filter(Boolean);
     return EQ_SCORES.map(s => avg(wk.map(x => x.scores && x.scores[s.key]).filter(Boolean)));
   });
+  const rated = weeks.some(w => w.some(v => v != null));
   const reviews = Object.keys(state.reviews).sort().reverse();
 
   view.innerHTML = `
-    ${insightsTop(tk, cycleTrig)}
-    ${eqInsightCard()}
-    ${habitsInsightCard()}
-    ${emotionInsightCard()}
-    ${talkInsightCard()}
-    ${prioInsightCard()}
-    ${moodInsightCard()}
-    ${relInsightCard()}
-    ${decInsightCard()}
-    ${shieldInsightCard()}
-    ${renewInsightCard()}
-    ${bodyInsightCard()}
+    ${insSeg("progress")}
+    ${insightsTop(tk)}
+    ${reviewDue() ? `<div class="card accent-card"><h2>Weekly review is ready</h2><p class="hint">Five minutes: your top triggers, and a calm plan for each.</p>
+      <button class="btn primary block" data-action="goto" data-tab="review">Do weekly review</button></div>` : ""}
     <div class="card">
-      <h2>Your journey</h2>
-      <p class="hint">Day ${n} of about ${PROGRAMME_DAYS} · Month ${month} of 6 · <b>${esc(stage.name)}</b></p>
-      <div class="pbar"><i style="width:${Math.min(100, (n / PROGRAMME_DAYS) * 100)}%"></i></div>
-      <p class="hint" style="margin:10px 0 0">${esc(stage.text)}</p>
+      <h2>Cycle ${cycle} · Day ${cycleInfo().day} of ${CYCLE}</h2>
+      <p class="hint">${completed} days practised, ${full} full days.</p>
+      <div class="grid41">${keys.map((k, i) => `<div class="cell ${statuses[i]} ${k === tk ? "today" : ""} ${sadhanaOn(k) ? "lotus" : ""}" title="${k}">${i + 1}</div>`).join("")}</div>
+      <div class="legend"><span><i style="background:#efe4dc"></i>Morning + night</span><span><i style="background:#5b4d46"></i>Partial</span><span><i style="background:var(--warn-soft)"></i>Missed</span><span><i class="lg-dot"></i>Sadhana</span></div>
     </div>
-    <div class="card">
-      <h2>Cycle ${cycle}</h2>
-      <div class="stats">
-        <div class="stat"><b>${streak()}</b><span>Day streak</span></div>
-        <div class="stat"><b>${completed}/${CYCLE}</b><span>Days practised</span></div>
-        <div class="stat"><b>${full}</b><span>Full days</span></div>
-      </div>
-      <div class="grid41" style="margin-top:12px">${keys.map((k, i) => `<div class="cell ${statuses[i]} ${k === tk ? "today" : ""} ${sadhanaOn(k) ? "lotus" : ""}" title="${k}">${i + 1}</div>`).join("")}</div>
-      <div class="legend"><span><i style="background:var(--accent)"></i>Full (morning + night)</span><span><i style="background:var(--accent-soft);border:1px solid var(--accent)"></i>Partial</span><span><i style="background:var(--warn-soft)"></i>Missed</span><span><i class="lg-dot"></i>Sadhana done</span></div>
-    </div>
-    ${sadhanaProgressCard(keys)}
     <div class="card">
       <h2>Recovery time</h2>
-      <p class="hint">Average minutes from trigger to calm. Goal: under 10 minutes.</p>
+      <p class="hint">Minutes from trigger to calm. Goal: under 10.</p>
       <div class="stats" style="grid-template-columns:1fr 1fr">
         <div class="stat"><b>${fmtMin(firstWeek)}</b><span>First week of cycle</span></div>
         <div class="stat"><b>${fmtMin(last7)}</b><span>Last 7 days</span></div>
       </div>
-      ${recoveryChart(recByDay)}
+      ${cycleTrig.length ? recoveryChart(recByDay) : `<p class="hint" style="margin:12px 0 0">Your resets will appear here.</p>`}
     </div>
-    <div class="card">
-      <h2>Triggers this cycle (${cycleTrig.length})</h2>
+    ${sadhanaProgressCard(keys)}
+    ${fold("iTrig", `Triggers and wins (${cycleTrig.length} · ${cycleWins.length})`, `
+      <h3>Triggers this cycle</h3>
       ${counts.map(([k, c]) => `<div class="bar-row"><span>${TRIGGER_TYPES[k].emoji} ${esc(TRIGGER_TYPES[k].label)}</span><div class="bar" style="width:${(c / maxC) * 100}%;opacity:${c ? 1 : .15}"></div><b>${c}</b></div>`).join("")}
-    </div>
-    <div class="card">
-      <h2>Wins this cycle (${cycleWins.length})</h2>
-      ${winCounts.map(([k, c]) => `<div class="bar-row"><span>${WINS[k].emoji} ${esc(WINS[k].label)}</span><div class="bar good" style="width:${(c / maxW) * 100}%;opacity:${c ? 1 : .15}"></div><b>${c}</b></div>`).join("")}
-    </div>
-    <div class="card">
-      <h2>Reading people</h2>
-      <div class="stats">
-        <div class="stat"><b>${cycleObs.length}</b><span>Observations this cycle</span></div>
-        <div class="stat"><b>${state.people.length}</b><span>People tracked</span></div>
-        <div class="stat"><b>${acc.pct == null ? "–" : acc.pct + "%"}</b><span>Reads right (${acc.right}/${acc.checked})</span></div>
-      </div>
-      <p class="hint" style="margin:10px 0 0">Mark your reads as right or wrong in Capture › Observe. The goal isn't 100%; it's knowing how much to trust your gut.</p>
-    </div>
-    <div class="card">
-      <h2>Self-ratings by week</h2>
-      <p class="hint">Average of your nightly 1–5 scores.</p>
+      <h3>Wins this cycle</h3>
+      ${winCounts.map(([k, c]) => `<div class="bar-row"><span>${WINS[k].emoji} ${esc(WINS[k].label)}</span><div class="bar good" style="width:${(c / maxW) * 100}%;opacity:${c ? 1 : .15}"></div><b>${c}</b></div>`).join("")}`)}
+    ${fold("iJourney", "Six-month journey", `
+      <p class="hint">Day ${n} of about ${PROGRAMME_DAYS} · Month ${Math.min(6, Math.ceil(n / 30.5))} of 6 · <b>${esc(stage.name)}</b></p>
+      <div class="pbar"><i style="width:${Math.min(100, (n / PROGRAMME_DAYS) * 100)}%"></i></div>
+      <p class="hint" style="margin:10px 0 0">${esc(stage.text)}</p>${cycle > 1 ? cyclesTable(cycle) : ""}`)}
+    ${fold("iReviews", `Weekly reviews (${reviews.length})`, `
+      ${reviews.length ? `<ul class="list">${reviews.map(r => `<li class="clickable" data-action="openReview" data-k="${r}"><span>Week ending ${fmtDate(r)}</span><span class="src">view ›</span></li>`).join("")}</ul>` : `<p class="hint">Your first review becomes available after 7 days.</p>`}
+      <button class="btn block" style="margin-top:8px" data-action="goto" data-tab="review">Do a review now</button>`)}
+    ${rated ? fold("iRated", "My own ratings by week", `<p class="hint">Average of your optional ratings. 1 = Rarely, 5 = Consistently.</p>
       <div class="table-wrap"><table class="ratings">
         <tr><th>Wk</th>${EQ_SCORES.map(s => `<th>${esc(s.label)}</th>`).join("")}</tr>
         ${weeks.map((w, i) => `<tr><td>${i + 1}</td>${w.map(v => `<td>${v == null ? "–" : v.toFixed(1)}</td>`).join("")}</tr>`).join("")}
-      </table></div>
-    </div>
-    <div class="card">
-      <h2>Weekly reviews</h2>
-      ${reviews.length ? `<ul class="list">${reviews.map(r => `<li class="clickable" data-action="openReview" data-k="${r}"><span>Week ending ${fmtDate(r)}</span><span class="src">view ›</span></li>`).join("")}</ul>` : `<p class="hint">Your first review becomes available after 7 days.</p>`}
-      <button class="btn block" style="margin-top:8px" data-action="goto" data-tab="review">${reviewDue() ? "Do this week's review" : "Do a review now"}</button>
-    </div>
-    ${cycle > 1 ? cyclesCard(cycle) : ""}
-    ${remindersCard()}
-    ${dataCard()}
+      </table></div>`) : ""}
     ${disclaimer()}`;
 }
 
-function cyclesCard(current) {
+// ---------- TOOLKIT: labs, Observe, People and the Library, one tap away but out of the daily routine ----------
+const TOOLS = [
+  ["Understand myself", [["h:open", "🌱", "Habit Lab", "Small habits, one identity"], ["e:open", "🎭", "Emotion Lab", "Hot triggers and faces"], ["m:open", "🌤", "Mood & mindset", "Shift a mood, sort a worry"],
+    ["q:open", "📊", "EQ profile", "Five areas, once a week"], ["n:open", "🌿", "Renewal", "Body, mind, heart, spirit"]]],
+  ["Talk and decide", [["t:open", "💬", "Say it well", "Prepare a hard conversation"], ["d:open", "⚖️", "Decision check", "Catch bias before you choose"], ["i:open", "🛡", "Influence shield", "Before you say yes"], ["p:open", "⏱", "First things first", "Sort delays, plan big rocks"]]],
+  ["Read people", [["observe", "👁", "Observe", "25 body-language cues"], ["people", "👥", "People", "Each person's normal"], ["r:open", "🤝", "Relationship bank", "Small deposits of trust"], ["b:open", "🧍", "Body language trainer", "Read the scene"]]],
+];
+function renderToolkit() {
+  const cues = CUE_GROUPS.reduce((a, g) => a + g.cues.length, 0);
+  view.innerHTML = `
+    ${insSeg("toolkit")}
+    <p class="hint center" style="margin:0 0 14px">Optional. Explore when you have time.</p>
+    <button class="tool-row card" data-action="goto" data-tab="library"><span aria-hidden="true">📖</span><span><b>Library</b><small>Ideas, books, cues and your music</small></span><i aria-hidden="true">›</i></button>
+    ${TOOLS.map(([title, rows]) => `<h3 class="section-h">${title}</h3><div class="card tool-list">${rows.map(([act, em, name, sub]) =>
+      `<button class="tool-row" ${act === "observe" || act === "people" ? `data-action="goto" data-tab="capture" data-m="${act}"` : `data-action="${act}"`}><span aria-hidden="true">${em}</span><span><b>${esc(name)}</b><small>${esc(act === "observe" ? cues + " body-language cues" : sub)}</small></span><i aria-hidden="true">›</i></button>`).join("")}</div>`).join("")}
+    ${state.startDate ? fold("tkStats", "Toolkit statistics", `<div class="nested">${eqInsightCard()}${habitsInsightCard()}${emotionInsightCard()}${talkInsightCard()}${prioInsightCard()}${moodInsightCard()}${relInsightCard()}${decInsightCard()}${shieldInsightCard()}${renewInsightCard()}${bodyInsightCard()}${readingCard()}</div>`) : ""}`;
+}
+function readingCard() {
+  const acc = readAccuracy(state.observations);
+  return `<div class="card"><h2>Reading people</h2><div class="stats">
+      <div class="stat"><b>${state.observations.length}</b><span>Observations</span></div>
+      <div class="stat"><b>${state.people.length}</b><span>People tracked</span></div>
+      <div class="stat"><b>${acc.pct == null ? "–" : acc.pct + "%"}</b><span>Reads right (${acc.right}/${acc.checked})</span></div></div></div>`;
+}
+
+function cyclesTable(current) {
   const rows = Array.from({ length: current }, (_, i) => {
     const c = i + 1, s = cycleStartKey(c), e = addDays(s, CYCLE - 1);
     const ks = Array.from({ length: CYCLE }, (_, j) => addDays(s, j)).filter(k => k <= todayKey());
@@ -832,8 +735,8 @@ function cyclesCard(current) {
     const tr = state.triggers.filter(inRange(s, e));
     return `<tr><td>${c}</td><td>${done}/${CYCLE}</td><td>${tr.length}</td><td>${fmtMin(avg(tr.map(t => t.minutes)))}</td><td>${state.wins.filter(inRange(s, e)).length}</td></tr>`;
   }).join("");
-  return `<div class="card"><h2>All cycles</h2><div class="table-wrap"><table class="ratings">
-    <tr><th>Cycle</th><th>Days</th><th>Triggers</th><th>Recovery</th><th>Wins</th></tr>${rows}</table></div></div>`;
+  return `<h3>All cycles</h3><div class="table-wrap"><table class="ratings">
+    <tr><th>Cycle</th><th>Days</th><th>Triggers</th><th>Recovery</th><th>Wins</th></tr>${rows}</table></div>`;
 }
 
 function recoveryChart(vals) {
@@ -851,19 +754,6 @@ function recoveryChart(vals) {
   </svg>`;
 }
 
-function remindersCard() {
-  const r = state.reminders;
-  return `<div class="card">
-    <h2>Daily reminders</h2>
-    <p class="hint">Adds a morning and a night reminder to your phone's calendar for the next 6 months. Open the downloaded file and choose your calendar app.</p>
-    <div class="row">
-      <label class="field" style="flex:1"><span>Morning</span><input type="time" id="remMorning" value="${esc(r.morning)}"></label>
-      <label class="field" style="flex:1"><span>Night</span><input type="time" id="remNight" value="${esc(r.night)}"></label>
-    </div>
-    <button class="btn block" data-action="reminders">Download calendar reminders</button>
-  </div>`;
-}
-
 function icsText(morning, night) {
   const start = todayKey().replace(/-/g, "");
   const stamp = new Date().toISOString().replace(/[-:]/g, "").replace(/\.\d+/, "");
@@ -876,24 +766,9 @@ function icsText(morning, night) {
     "BEGIN:VALARM", "ACTION:DISPLAY", `DESCRIPTION:${icsEsc(title)}`, "TRIGGER:PT0M", "END:VALARM", "END:VEVENT",
   ].join("\r\n");
   return ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//NeuroLens//EN", "CALSCALE:GREGORIAN",
-    ev("morning", morning, "NeuroLens: morning (2 min)", "Breathe. Pick one focus. Set your posture."),
-    ev("night", night, "NeuroLens: night log (4 min)", "Fact vs. story. Rate your day. One insight."),
+    ev("morning", morning, "NeuroLens: morning anchor (5-10 min)", "Pranayama, meditation or mala. Then one focus for the day."),
+    ev("night", night, "NeuroLens: night wind-down (2 min)", "A 1-minute breath, then one tap."),
     "END:VCALENDAR", ""].join("\r\n");
-}
-
-function dataCard() {
-  return `<div class="card">
-    <h2>Your data</h2>
-    <p class="hint">Stored only in this browser on this device. Export regularly as a backup.</p>
-    <div class="row">
-      <button class="btn" data-action="export">Export backup</button>
-      <label class="btn">Import backup<input type="file" id="importFile" accept="application/json,.json" hidden></label>
-    </div>
-    ${pwaHTML()}
-    ${state.startDate ? `<label class="field" style="margin-top:12px"><span>Programme start date</span>
-      <input type="date" id="startDate" value="${state.startDate}" max="${todayKey()}"></label>` : ""}
-    <button class="btn" data-action="reset" style="margin-top:8px;color:var(--warn)">Erase all data</button>
-  </div>`;
 }
 
 // ---------- WEEKLY REVIEW ----------
@@ -921,6 +796,7 @@ function weekSummary(end) {
     observations: state.observations.filter(inRange(from, end)).length,
     sadhanaDays: Array.from({ length: 7 }, (_, i) => addDays(from, i)).filter(sadhanaOn).length,
     habitVotes: habitVotes(from, end), prevHabitVotes: habitVotes(pFrom, pTo),
+    calm: calmOver(from, end), prevCalm: calmOver(pFrom, pTo),
     scores: scoreAvg(nights), prevScores: scoreAvg(pnights),
     insights: nights.map(x => x.insight).filter(Boolean),
   };
@@ -942,8 +818,9 @@ function summaryHTML(s) {
       <div class="stat"><b>${s.observations}</b><span>Observations</span></div>
       <div class="stat"><b>${s.top.length ? TRIGGER_TYPES[s.top[0].type].emoji : "–"}</b><span>Top trigger</span></div>
     </div>
-    <table class="ratings" style="margin-top:10px"><tr>${EQ_SCORES.map(x => `<th>${esc(x.label)}</th>`).join("")}</tr>
-      <tr>${EQ_SCORES.map(x => `<td>${s.scores[x.key] == null ? "–" : s.scores[x.key].toFixed(1)}${trend(s.scores[x.key], s.prevScores[x.key], false)}</td>`).join("")}</tr></table>
+    ${s.calm != null ? `<p class="hint" style="margin:10px 0 0">Calm score <b>${Math.round(s.calm)}/100</b>${trend(s.calm, s.prevCalm, false)}</p>` : ""}
+    ${Object.values(s.scores || {}).some(v => v != null) ? `<table class="ratings" style="margin-top:10px"><tr>${EQ_SCORES.map(x => `<th>${esc(x.label)}</th>`).join("")}</tr>
+      <tr>${EQ_SCORES.map(x => `<td>${s.scores[x.key] == null ? "–" : s.scores[x.key].toFixed(1)}${trend(s.scores[x.key], s.prevScores[x.key], false)}</td>`).join("")}</tr></table>` : ""}
     ${s.sadhanaDays != null ? `<p class="hint" style="margin:10px 0 0">🪷 Sadhana on <b>${s.sadhanaDays}/7</b> days</p>` : ""}
     ${s.habitVotes ? `<p class="hint" style="margin:4px 0 0">🗳 <b>${s.habitVotes}</b> habit vote${s.habitVotes === 1 ? "" : "s"} for your identity${trend(s.habitVotes, s.prevHabitVotes, false)}</p>` : ""}
     ${s.emotions.length ? `<p class="hint" style="margin:10px 0 0">Feelings you named most: <b>${esc(s.emotions.join(", "))}</b></p>` : ""}
@@ -956,7 +833,7 @@ function renderReview() {
   if (reviewKey && state.reviews[reviewKey]) {
     const r = state.reviews[reviewKey];
     view.innerHTML = `
-      <button class="btn" data-action="goto" data-tab="progress" style="margin-bottom:12px">‹ Progress</button>
+      <button class="btn back" data-action="goto" data-tab="progress">‹ Insights</button>
       <div class="card"><h2>Week ending ${fmtDate(reviewKey)}</h2>${summaryHTML(r.summary)}</div>
       <div class="card">
         ${r.self ? `<p><b>Pattern in myself:</b> ${esc(r.self)}</p>` : ""}
@@ -969,7 +846,7 @@ function renderReview() {
   const tk = todayKey(), s = weekSummary(tk), last = lastReviewKey(), prev = last && state.reviews[last];
   const planTypes = s.top.length ? s.top.map(t => t.type) : ["urgency", "voice"];
   view.innerHTML = `
-    <button class="btn" data-action="goto" data-tab="progress" style="margin-bottom:12px">‹ Progress</button>
+    <button class="btn back" data-action="goto" data-tab="progress">‹ Insights</button>
     <div class="card">
       <h2>Weekly review</h2>
       <p class="hint">${fmtDate(s.from)} – ${fmtDate(s.end)}. About 5 minutes.</p>
@@ -985,9 +862,9 @@ function renderReview() {
     </div>
     <div class="card">
       <h2>Plan your calm response</h2>
-      <p class="hint">${s.top.length ? "Your top triggers this week." : "No triggers logged this week; plan for the two most common ones."} Write one if-then plan for each. It will show on Today and inside the Trigger flow.</p>
+      <p class="hint">${s.top.length ? "Your top triggers this week." : "No triggers logged this week; plan for the two most common ones."} Write one if-then plan for each. You'll see it each time you finish a Reset.</p>
       ${planTypes.map(t => `<label class="field"><span>${TRIGGER_TYPES[t].emoji} ${esc(TRIGGER_TYPES[t].label)}${s.top.find(x => x.type === t) ? ` (${s.top.find(x => x.type === t).count}×)` : ""}</span>
-        <input type="text" id="plan_${t}" data-plan="${t}" value="${esc(state.plans[t])}" placeholder="If I notice ___, then I will ___."></label>`).join("")}
+        <input type="text" id="plan_${t}" data-plan="${t}" value="${esc(state.plans[t])}" placeholder="If ___, then I will ___."></label>`).join("")}
       ${srcList(["gollwitzer1999"])}
     </div>
     ${eqReviewCard()}
@@ -998,29 +875,51 @@ function renderReview() {
     </div>`;
 }
 
-// ---------- routing ----------
+// ---------- rendering ----------
+const SCREENS = {
+  today: () => renderToday(), reset: () => renderReset(), sadhana: () => renderSadhana(), progress: () => renderProgress(), toolkit: () => renderToolkit(),
+  capture: () => renderCapture(), night: () => renderNight(), library: () => renderLibrary(), review: () => renderReview(),
+  habits: () => renderHabits(), emotions: () => renderEmotions(), talk: () => renderTalk(), prio: () => renderPrio(), mood: () => renderMood(), rel: () => renderRel(),
+  eq: () => renderEQ(), decide: () => renderDecide(), shield: () => renderShield(), renew: () => renderRenew(), body: () => renderBody(),
+};
 function render() {
-  const navTab = tab === "talk" || (tab === "prio" && state.active) ? "capture" : ["review", "habits", "emotions", "prio", "mood", "rel", "eq", "decide", "shield", "renew", "body"].includes(tab) ? "progress" : tab;
-  document.body.classList.toggle("home", tab === "today" && !!state.startDate && dayNumber() >= 1);
-  document.querySelectorAll(".tabs button").forEach(b => b.classList.toggle("active", b.dataset.tab === navTab));
+  if (shownRoute) scrolls[shownRoute] = window.scrollY; // where we were, in case they come Back
+  if (tab === "capture" && captureMode === "trigger" && !state.active) tab = "reset"; // nothing to guide
+  const inReset = (tab === "capture" && captureMode === "trigger") || ((tab === "talk" || tab === "prio") && state.active);
+  const nav = inReset ? "reset" : NAV_OF[tab] || "progress";
+  document.querySelectorAll(".tabs button").forEach(b => {
+    const on = b.dataset.tab === nav;
+    b.classList.toggle("active", on);
+    if (on) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current");
+  });
+  SCREENS[tab]();
   renderHeader();
-  ({ today: renderToday, capture: renderCapture, sadhana: renderSadhana, night: renderNight, library: renderLibrary, progress: renderProgress, review: renderReview, habits: renderHabits, emotions: renderEmotions, talk: renderTalk, prio: renderPrio, mood: renderMood, rel: renderRel, eq: renderEQ, decide: renderDecide, shield: renderShield, renew: renderRenew, body: renderBody })[tab]();
+  syncRoute();
+  drawerPaint();
 }
-function go(t) {
-  if (t !== "today") breathStop();
+function leaveFor(t) {
   if (t !== "sadhana") sadhanaLeave();
   if (t !== "night") nightDate = null;
   if (t !== "review") reviewKey = null;
-  tab = t; render(); window.scrollTo(0, 0);
 }
+function go(t) {
+  leaveFor(t); tab = t; render(); window.scrollTo(0, 0);
+}
+function goBack() { if (history.state && history.state.n > 0) history.back(); else go("toolkit"); }
 
 document.querySelector(".tabs").addEventListener("click", e => { const b = e.target.closest("button"); if (b) go(b.dataset.tab); });
 $("#activeBanner").addEventListener("click", e => {
   if (e.currentTarget.dataset.to === "sadhana") { sMode = "meditation"; go("sadhana"); return; }
   captureMode = "trigger"; go("capture");
 });
+// A <label> around a set of buttons would press the first one when its text is tapped: stop that.
+document.addEventListener("click", e => {
+  const l = e.target.closest("label.field");
+  if (l && l.control && l.control.tagName === "BUTTON" && !e.target.closest("button, a")) e.preventDefault();
+});
 
-view.addEventListener("click", e => {
+view.addEventListener("click", onAppClick);
+function onAppClick(e) {
   const el = e.target.closest("[data-action]"); if (!el) return;
   const a = el.dataset.action;
   const k = todayKey();
@@ -1032,34 +931,31 @@ view.addEventListener("click", e => {
       installPrompt.prompt();
       installPrompt.userChoice.finally(() => { installPrompt = null; render(); });
       break;
-    case "goto": go(el.dataset.tab); break;
+    case "goto":
+      if (el.dataset.m) { captureMode = el.dataset.m; personId = null; }
+      go(el.dataset.tab); break;
+    case "back": goBack(); break;
 
     // Today
-    case "breathMode": breath = { mode: el.dataset.mode, timer: null }; render(); break;
-    case "breathStart": {
-      const mode = breath ? breath.mode : "sigh3";
-      breath = { mode, cycle: 0, step: 0, timer: 1 };
-      render(); breathRun(); break;
+    case "heroBreath": playerStart("sigh", { from: "today" }); break;
+    case "nightBreath": playerStart("calm", { from: "night" }); break;
+    case "reset30": playerStart("sigh", { from: "reset", type: el.dataset.type }); break;
+    case "focusSet": dayData(k).morning.focus = focusFor(k); save(); render(); break;
+    case "focusNext": {
+      const m = dayData(k).morning, list = currentPhase().focuses, next = list[(list.indexOf(focusFor(k)) + 1) % list.length];
+      m.focusPick = next; if (m.focus) m.focus = next;
+      save(); render(); break;
     }
-    case "breathStop": breathStop(); render(); break;
-    case "heroBreath": {
-      breath = { mode: "sigh3", cycle: 0, step: 0, timer: 1 };
-      render(); breathRun();
-      const c = $("#circle"); if (c) c.scrollIntoView({ behavior: "smooth", block: "center" });
-      break;
+    case "mood": {
+      setMood(el.dataset.k, el.dataset.v);
+      // On the reflection screen, update in place so unsaved text isn't cleared.
+      if (tab === "night") el.parentElement.querySelectorAll(".mood").forEach(b => { b.classList.toggle("selected", b === el); b.setAttribute("aria-pressed", b === el); });
+      else render();
+      toast("Saved"); break;
     }
-    case "focus": dayData(k).morning.focus = currentPhase().focuses[+el.dataset.i]; save(); render(); break;
-    case "cue": {
-      const m = dayData(k).morning;
-      m.cue = m.cue === el.dataset.id ? null : el.dataset.id; save(); render(); break;
-    }
-    case "posture": dayData(k).morning.posture = !dayData(k).morning.posture; save(); render(); break;
 
     // Capture: trigger
     case "mode": captureMode = el.dataset.m; personId = null; render(); window.scrollTo(0, 0); break;
-    case "trigger":
-      state.active = { id: uid(), type: el.dataset.type, start: Date.now(), emotions: [], note: "", expectation: "", timeboxEnd: null };
-      save(); render(); break;
     case "emotion": {
       const em = el.dataset.e, list = state.active.emotions;
       state.active.emotions = list.includes(em) ? list.filter(x => x !== em) : [...list, em];
@@ -1072,7 +968,7 @@ view.addEventListener("click", e => {
       state.triggers.push({ id: act.id, type: act.type, date: keyOf(new Date(act.start)), start: act.start, end,
         minutes: Math.round((end - act.start) / 6000) / 10, emotions: act.emotions, note: act.note, expectation: act.expectation || "", noticed: act.noticed || null, fit: act.fit || null,
         stop: act.stop || null, quadrant: act.quadrant || null });
-      state.active = null; save(); toast("Logged. Well done coming back."); render(); break;
+      state.active = null; save(); toast("Logged. Well done coming back."); go("reset"); break;
     }
     case "cancelActive":
       if (confirm("Discard this trigger without logging it?")) { state.active = null; save(); render(); }
@@ -1101,7 +997,11 @@ view.addEventListener("click", e => {
     case "obsPick":
       el.parentElement.querySelectorAll(".chip").forEach(c => c.classList.toggle("selected", c === el && !c.classList.contains("selected")));
       break;
-    case "obsCue": el.classList.toggle("selected"); break;
+    case "obsCue": {
+      el.setAttribute("aria-pressed", el.classList.toggle("selected"));
+      const g = el.closest(".cue-group"), n = g.querySelectorAll(".chip.selected").length;
+      g.querySelector(".cue-n").textContent = n ? `${n} selected` : ""; break;
+    }
     case "saveObs": {
       let pid = $("#o_person").value, pname = "";
       if (pid === "__new") {
@@ -1162,16 +1062,18 @@ view.addEventListener("click", e => {
     }
     case "saveNight": {
       const nk = nightDate || k;
-      dayData(nk).night = {
+      const nd = dayData(nk);
+      nd.night = {
+        ...(nd.night || {}), // keeps the check-in and breath
         fact: val("f_fact"), assumption: val("f_assumption"), alt1: val("f_alt1"), alt2: val("f_alt2"),
         spike: val("f_spike"), handled: nightPicks.handled, why1: val("f_why1"), why2: val("f_why2"), why3: val("f_why3"),
         driver: nightPicks.driver, insight: val("f_insight"), scores: { ...nightPicks.scores }, savedAt: Date.now(),
       };
-      save(); toast("Night log saved"); render(); break;
+      save(); toast("Reflection saved"); render(); break;
     }
 
     // Progress & review
-    case "openReview": reviewKey = el.dataset.k; tab = "review"; render(); window.scrollTo(0, 0); break;
+    case "openReview": reviewKey = el.dataset.k; go("review"); break;
     case "saveReview": {
       const plans = {};
       view.querySelectorAll("[data-plan]").forEach(i => { const v = i.value.trim(); if (v) { plans[i.dataset.plan] = v; state.plans[i.dataset.plan] = v; } });
@@ -1188,23 +1090,23 @@ view.addEventListener("click", e => {
       download(`neurolens-backup-${k}.json`, JSON.stringify(state, null, 2), "application/json"); break;
     case "reset":
       if (confirm("Erase ALL your data on this device? This cannot be undone. Export a backup first if you want to keep it.")) {
-        state = fresh(); save(); go("today");
+        state = fresh(); save(); drawerClose(); go("today");
       }
       break;
   }
-});
+}
 
 view.addEventListener("input", e => {
   const id = e.target.id;
   if (id === "customFocus") {
     const v = e.target.value.trim(), d = dayData(todayKey());
     d.morning.focus = v || null; save();
-    document.querySelectorAll(".choice").forEach(c => c.classList.remove("selected"));
   }
   if (id === "activeNote" && state.active) { state.active.note = e.target.value; save(); }
   if (id === "activeExpect" && state.active) { state.active.expectation = e.target.value; save(); }
 });
-view.addEventListener("change", e => {
+view.addEventListener("change", onAppChange);
+function onAppChange(e) {
   const id = e.target.id;
   if (id === "customFocus") render();
   if (id === "o_person") { const n = $("#o_newName"); n.hidden = e.target.value !== "__new"; if (!n.hidden) n.focus(); }
@@ -1217,8 +1119,9 @@ view.addEventListener("change", e => {
       if (!confirm("Replace the data on this device with this backup?")) return;
       state = s; save(); render(); toast("Backup restored");
     }).catch(() => toast("That file is not a valid backup"));
+    e.target.value = ""; // so the same file can be chosen again
   }
-});
+}
 
 // ---------- live clocks ----------
 setInterval(() => {
@@ -1237,7 +1140,7 @@ setInterval(() => {
 // Only when the date changed, so unsaved typing is never wiped.
 let renderedDate = todayKey();
 document.addEventListener("visibilitychange", () => {
-  if (!document.hidden && todayKey() !== renderedDate && !(breath && breath.timer) && !sadhanaBusy()) { renderedDate = todayKey(); render(); }
+  if (!document.hidden && todayKey() !== renderedDate && !playerOpen() && !sadhanaBusy()) { renderedDate = todayKey(); render(); }
 });
 
 if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
@@ -1253,10 +1156,9 @@ const canPersist = () => !!(navigator.storage && navigator.storage.persist);
 async function checkStorage(ask) {
   if (!canPersist()) return;
   try { storageSafe = await navigator.storage.persisted(); if (!storageSafe && ask) storageSafe = await navigator.storage.persist(); } catch (e) { /* unsupported */ }
-  if (tab === "progress") render();
+  drawerPaint();
 }
-checkStorage(isStandalone());
-window.addEventListener("beforeinstallprompt", e => { e.preventDefault(); installPrompt = e; if (tab === "progress") render(); });
+window.addEventListener("beforeinstallprompt", e => { e.preventDefault(); installPrompt = e; drawerPaint(); });
 window.addEventListener("appinstalled", () => { installPrompt = null; toast("NeuroLens installed"); checkStorage(true); });
 function pwaHTML() {
   const ios = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
@@ -1269,4 +1171,4 @@ function pwaHTML() {
     : ios ? `<p class="hint" style="margin:10px 0 0">To install: tap <b>Share</b>, then <b>Add to Home Screen</b>. Installed, it works offline and Safari keeps your data.</p>` : "";
   return storage + install;
 }
-// The first render() runs at the end of sadhana.js, which loads after this file.
+// boot() runs at the end of sadhana.js, once every script has loaded.

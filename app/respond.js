@@ -45,7 +45,7 @@ function stoplightHTML(a) {
       ${filled.length ? `<p class="law">Which works best for your goal?</p>
         <div class="chips">${filled.map(([o, i]) => `<button class="chip ${s.pick === i ? "selected" : ""}" data-action="t:pick" data-i="${i}">${esc(o)}</button>`).join("")}</div>
         <label class="field" style="margin-top:8px"><span>If I do that, what probably happens next?</span>
-          <input type="text" id="st_next" value="${esc(s.next || "")}" placeholder="They'll explain the delay and we agree a new date"></label>` : ""}
+          <input type="text" id="st_next" value="${esc(s.next || "")}" placeholder="We agree a new date"></label>` : ""}
     </div></div>
     <div class="sl-step"><span class="sl-dot green"></span><div><b>Go with the best plan</b>
       <small>If it means talking to them, prepare the words first. It takes a minute and keeps your voice level.</small>
@@ -90,8 +90,8 @@ function renderTalk() {
   const t = TK(), d = tDraft || (tDraft = talkFresh()), tips = talkTips(d), text = talkText(d);
   const open = t.scripts.filter(s => !s.outcome).slice().reverse(), done = t.scripts.filter(s => s.outcome);
   const well = done.filter(s => s.outcome === "well").length, used = done.filter(s => s.outcome !== "unused").length;
-  const back = state.active ? `<button class="btn" data-action="goto" data-tab="capture" style="margin-bottom:12px">‹ Back to the trigger</button>`
-    : `<button class="btn" data-action="goto" data-tab="progress" style="margin-bottom:12px">‹ Insights</button>`;
+  const back = state.active ? `<button class="btn" data-action="goto" data-tab="capture" data-m="trigger" style="margin-bottom:12px">‹ Back to reset</button>`
+    : `<button class="btn back" data-action="goto" data-tab="toolkit">‹ Insights</button>`;
   view.innerHTML = `${back}
     <div class="card hab-form">
       <h2>Say it well</h2>
@@ -101,17 +101,17 @@ function renderTalk() {
       <label class="check"><input type="checkbox" id="tw_opener" ${d.opener ? "checked" : ""}> Start by understanding them first</label>
       <p class="law">1 · What happened</p>
       <label class="field"><small>Only what a camera would record. No judgement, no “always”.</small>
-        <input type="text" id="tw_x" value="${esc(d.x)}" placeholder="the report came in two days after the date we agreed"></label>
+        <input type="text" id="tw_x" value="${esc(d.x)}" placeholder="the report came in two days late"></label>
       <p class="law">2 · How I felt</p>
       <label class="field"><small>One or two real feeling words.</small>
         <input type="text" id="tw_y" value="${esc(d.y)}" placeholder="frustrated and a bit worried"></label>
       <div class="chips" style="margin:-4px 0 10px">${["frustrated", "worried", "hurt", "disappointed", "anxious", "overwhelmed", "confused", "embarrassed"].map(f => `<button class="chip" data-action="t:feel" data-v="${f}">${f}</button>`).join("")}</div>
       <p class="law">3 · Why it matters (optional)</p>
       <label class="field"><small>The impact or need behind it. Useful at work.</small>
-        <input type="text" id="tw_w" value="${esc(d.w)}" placeholder="the client is waiting on it and I promised a date"></label>
+        <input type="text" id="tw_w" value="${esc(d.w)}" placeholder="the client is waiting on it"></label>
       <p class="law">4 · What I'd like</p>
       <label class="field"><small>One specific, doable request.</small>
-        <input type="text" id="tw_z" value="${esc(d.z)}" placeholder="let me know a day ahead if a date is going to slip"></label>
+        <input type="text" id="tw_z" value="${esc(d.z)}" placeholder="tell me early if a date slips"></label>
       <div id="tw_live">${talkLiveHTML(text, tips)}</div>
       <div class="row" style="margin-top:12px"><button class="btn primary" data-action="t:save" style="flex:1">Save to use</button>
         <button class="btn" data-action="t:copy">Copy</button><button class="btn" data-action="t:clear">Clear</button></div>

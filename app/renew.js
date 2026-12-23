@@ -5,7 +5,7 @@
 //    mind, heart (social/emotional) and spirit. Neglecting renewal dulls every other habit.
 //  · Holiday, Stillness is the Key: stillness of mind (limit inputs, slow down, journal), of spirit
 //    (let go of ego, know what is enough, be present) and of body (sleep, walk, routine, solitude).
-// A 20-second evening check-in on the Night screen: which dimensions did you renew today (Sadhana practice
+// A 20-second evening check-in on the Reflection screen: which dimensions did you renew today (Sadhana practice
 // ticks spirit automatically), plus one rotating stillness question. Data lives in state.renew.
 
 const DIMS = [
@@ -69,7 +69,7 @@ function renewInsightCard() {
     <p class="hint">Body, mind, heart and spirit over the last 14 days.</p>
     ${s.days ? `<ul class="eq-bars">${DIMS.map(x => `<li><span>${x.emoji} ${x.name}</span><i><b style="width:${Math.round(100 * s.per[x.key] / 14)}%"></b></i><span><b>${s.per[x.key]}</b>/14</span></li>`).join("")}</ul>
       <p class="hint" style="margin:10px 0 0">Least renewed: <b>${s.low.emoji} ${s.low.name}</b>. Try ${esc(s.low.ideas.split(", ").slice(0, 2).join(" or "))} this week.</p>`
-    : `<p class="hint" style="margin:0">Check in on the Night screen to see your balance here.</p>`}
+    : `<p class="hint" style="margin:0">Check in on the Renewal screen to see your balance here.</p>`}
     <button class="btn block" data-action="n:open" style="margin-top:12px">Open Renewal</button>
   </div>`;
 }
@@ -79,7 +79,7 @@ function renderRenew() {
   const k = todayKey(), s = renewStats(28), list = Array.from({ length: 28 }, (_, i) => addDays(k, i - 27));
   const notes = Object.entries(RN().days).filter(([, d]) => d.note).sort((a, b) => a[0] < b[0] ? 1 : -1).slice(0, 7);
   view.innerHTML = `
-    <button class="btn" data-action="goto" data-tab="progress" style="margin-bottom:12px">‹ Insights</button>
+    <button class="btn back" data-action="goto" data-tab="toolkit">‹ Insights</button>
     ${renewNightCard(k)}
     <div class="card">
       <h2>Last 4 weeks</h2>

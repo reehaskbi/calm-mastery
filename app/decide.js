@@ -58,7 +58,7 @@ function renderDecide() {
   const d = DC(), k = todayKey(), due = d.items.filter(x => decDue(x, k)), open = d.items.filter(x => !x.outcome && !decDue(x, k)).slice().reverse();
   const done = d.items.filter(x => x.outcome).slice(-6).reverse(), c = calibration();
   view.innerHTML = `
-    <button class="btn" data-action="goto" data-tab="progress" style="margin-bottom:12px">‹ Insights</button>
+    <button class="btn back" data-action="goto" data-tab="toolkit">‹ Insights</button>
     ${dDraft ? decFormHTML() : `
     <div class="card">
       <h2>Decision check</h2>

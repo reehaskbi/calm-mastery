@@ -270,7 +270,7 @@ function ambBtnHTML() {
 }
 function ambPanelHTML() {
   return `<div class="amb-scrim" data-amb="close"></div>
-  <div class="amb-panel" role="dialog" aria-label="Ambient sound">
+  <div class="amb-panel" role="dialog" aria-modal="true" aria-label="Ambient sound">
     <div class="amb-h"><b>Ambient sound</b><button data-amb="close" aria-label="Close">✕</button></div>
     ${Object.entries(AMB).map(([k, x]) => `<button class="amb-opt ${amb.mode === k ? "sel" : ""}" data-amb="mode" data-m="${k}">
       <i>${x.icon}</i><span><b>${x.name}</b><small>${k === "tanpura" && ambOwnOm ? `From your music: ${esc(ambOwnOm.name)}` : x.desc}</small></span>${amb.mode === k ? "<em>✓</em>" : ""}</button>
@@ -293,9 +293,14 @@ function ambPaint() {
 function ambOpen() {
   let p = document.getElementById("ambPop");
   if (!p) { p = document.createElement("div"); p.id = "ambPop"; document.body.appendChild(p); }
-  p.innerHTML = ambPanelHTML();
+  p.innerHTML = ambPanelHTML(); setInert(true);
+  p.querySelector(".amb-h button").focus({ preventScroll: true });
 }
-function ambClose() { const p = document.getElementById("ambPop"); if (p) p.remove(); }
+function ambClose() {
+  const p = document.getElementById("ambPop"); if (!p) return;
+  p.remove(); setInert(false);
+  const b = document.querySelector(".amb-btn"); if (b) b.focus({ preventScroll: true }); // the button is redrawn while the panel is open
+}
 
 document.addEventListener("click", e => {
   const el = e.target.closest("[data-amb]"); if (!el) return;

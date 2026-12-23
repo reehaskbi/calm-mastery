@@ -99,14 +99,14 @@ let bq = null;
 function renderBody() {
   const b = BD(), k = todayKey(), c = cueToday(k), cue = CUES[c.id], n = spotsOn(k, c.id), [st, sd] = selfToday(k), sdone = !!b.self[k];
   view.innerHTML = `
-    <button class="btn" data-action="goto" data-tab="progress" style="margin-bottom:12px">‹ Insights</button>
+    <button class="btn back" data-action="goto" data-tab="toolkit">‹ Insights</button>
     <div class="card">
       <h2>Spot it</h2>
-      <p class="hint" style="margin:0 0 4px">${c.picked ? "Your cue for today (from this morning):" : "Today's cue:"}</p>
+      <p class="hint" style="margin:0 0 4px">${"Today's cue:"}</p>
       <p style="margin:0"><b>${esc(cue.short)}</b></p>
       <p class="hint" style="margin:6px 0 10px">${esc(cue.meaning)}</p>
       <div class="row"><button class="btn primary" data-action="b:spot" style="flex:1">👁 I spotted it${n ? ` (${n})` : ""}</button>
-        <button class="btn" data-action="goto" data-tab="capture">Log details</button></div>
+        <button class="btn" data-action="goto" data-tab="capture" data-m="observe">Log details</button></div>
       <p class="src" style="margin:8px 0 0">Then ask: is this a change from their normal? Are there other cues with it? What's the context?</p>
     </div>
 

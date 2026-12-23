@@ -72,7 +72,7 @@ function renderShield() {
   const spotCount = Object.fromEntries(Object.keys(PRESSURES).map(p => [p, s.spots.filter(x => x.p === p && x.date >= from).length]));
   const todaySpots = s.spots.filter(x => x.date === k).length, rp = regretPressures();
   view.innerHTML = `
-    <button class="btn" data-action="goto" data-tab="progress" style="margin-bottom:12px">‹ Insights</button>
+    <button class="btn back" data-action="goto" data-tab="toolkit">‹ Insights</button>
     ${iDraft ? checkFormHTML() : `
     <div class="card">
       <h2>Before I say yes</h2>
